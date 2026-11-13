@@ -1,13 +1,13 @@
 # Zambia Drought Watch
 
-Zambia Drought Watch is a data analytics capstone designed to help agricultural planners identify districts that may need follow-up during unusually dry growing seasons. It covers all 116 districts in the selected Zambia boundary dataset and uses the 2023–24 growing season as a historical case study.
+Zambia Drought Watch helps agricultural and water planners identify districts that may need field follow-up during the current growing season, understand documented impacts of the 2023–24 drought, and evaluate whether earlier warnings could improve preparedness. The capstone covers all 116 districts in the selected Zambia boundary dataset.
 
 ## Objectives
 
-- Monitor rainfall deficits nationwide by comparing each district’s latest available three-month rainfall total with historical totals for the same ending month.
-- Reconstruct the 2023–24 growing season month by month to identify where deficits emerged, intensified, and persisted. Use published reports to contextualize documented agricultural impacts.
-- Evaluate whether recent rainfall can flag unusually dry conditions one month ahead. Define an unusually dry target month as rainfall below the district’s historical 20th percentile for that calendar month.
-- Give planners a Tableau dashboard with a national map, province and district filters, rainfall trends, and a ranked list for field follow-up. Display the observation date and label observed rainfall and predicted risk clearly.
+- **Identify districts under rainfall stress.** Use the latest available CHIRPS estimates to compare each district’s rolling three-month rainfall total with historical totals for the same ending month. Map the severity and duration of deficits so field teams can prioritize checks on crops, pasture, and water sources.
+- **Connect the 2023–24 drought to documented impacts.** Reconstruct when and where rainfall deficits emerged and persisted. Compare the timeline with published reports of maize losses, livestock deaths, pasture deterioration, and falling water levels. Record each report’s geographic coverage and reporting period.
+- **Test whether earlier warnings are possible.** Evaluate a one-month-ahead flag for rainfall below the district’s historical 20th percentile for the target calendar month. Backtest on later growing seasons using data available at each simulated alert date. Compare with a persistence baseline and report lead time, missed events, and false alerts.
+- **Turn alerts into preparedness actions.** Build a Tableau dashboard with a national map, province and district filters, rainfall trends, and a ranked list for follow-up. Show the observation date, label observed deficits and predicted risk, and pair alert levels with proposed checks on crop conditions, fodder stocks, and water-point levels. Replay the 2023–24 season to show when those checks would have been triggered.
 
 ## Data sources
 
@@ -21,9 +21,9 @@ Zambia Drought Watch is a data analytics capstone designed to help agricultural 
 
 1. Download rainfall and boundary files. Confirm that all 116 districts have usable rainfall coverage for the historical baseline and the 2023–24 case study.
 2. Aggregate rainfall by district and month in Python and load the results into PostgreSQL. Check district identifiers, duplicates, missing observations, and incomplete three-month windows.
-3. Calculate rainfall totals, historical percentiles, and deficit duration using SQL. Reconstruct the 2023–24 season and link relevant published evidence.
-4. Build the Tableau dashboard with a national map, rainfall trends, and province and district filters.
-5. Backtest the risk flag on later growing seasons. Apply the CHIRPS release lag so each simulated alert uses only data available at its issue date. Compare with a persistence baseline and report missed deficits and false alerts.
+3. Calculate rainfall totals, historical percentiles, and deficit duration using SQL. Reconstruct the 2023–24 season and build a timeline of reported crop, livestock, pasture, and water impacts.
+4. Build the Tableau dashboard with a national map, rainfall trends, province and district filters, and proposed field checks by alert level.
+5. Backtest the risk flag on later growing seasons. Apply the CHIRPS release lag so each simulated alert uses only data available at its issue date. Compare with a persistence baseline and report lead time, missed deficits, and false alerts.
 6. Document the data, methods, results, and limitations. Prepare a demo following one district through the case-study season.
 
 ## Deliverables
@@ -31,12 +31,12 @@ Zambia Drought Watch is a data analytics capstone designed to help agricultural 
 | MVP | Additional feature |
 | --- | --- |
 | Reproducible district-month dataset and Python/PostgreSQL pipeline | Excel workbook to reconcile dashboard totals |
-| Interactive Tableau dashboard and district follow-up ranking | Read-only API for district rainfall summaries |
-| Month-by-month case study of the 2023–24 growing season | Q&A assistant with citations to published drought reports |
+| Interactive Tableau dashboard with district rankings and proposed field checks | Read-only API for district rainfall summaries |
+| 2023–24 rainfall and documented impact timeline with an alert replay | Q&A assistant with citations to published drought reports |
 | Historical risk flag evaluation against a persistence baseline | A/B test plan and power calculation for two alert layouts |
 
 ## Tools and scope
 
 Python will handle data ingestion, spatial aggregation, statistics, and model evaluation. PostgreSQL will store district-month records and run analytical queries. The boundaries are supplied as GeoJSON, and Tableau will present the results. The API is optional.
 
-Rainfall deficits are a measure of meteorological drought. Estimating district-level crop losses or food insecurity would require separate observations matched by district and season. Backtest performance will determine whether the risk flag adds value over the baseline.
+Rainfall deficits are a measure of meteorological drought. Estimating district-level crop losses, livestock losses, water shortages, or food insecurity would require separate observations matched by district and season. Backtest performance will determine whether the risk flag adds value over the baseline.
