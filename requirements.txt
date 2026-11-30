@@ -1,0 +1,15 @@
+pandas
+numpy
+scipy
+xarray
+rioxarray
+rasterio
+netCDF4
+geopandas
+rasterstats
+scikit-learn
+requests
+beautifulsoup4
+psycopg2-binary
+SQLAlchemy
+python-dotenv

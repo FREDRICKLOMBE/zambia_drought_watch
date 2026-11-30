@@ -1,0 +1,35 @@
+# Data (downloaded or generated locally; see data/README.md)
+data/*
+!data/README.md
+*.tif
+*.tiff
+*.nc
+*.bil
+*.zip
+*.gz
+
+# Database dumps
+*.dump
+*.backup
+*.sql.gz
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Tableau local files
+*.twbr
+*.tdsx
+*.hyper
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
