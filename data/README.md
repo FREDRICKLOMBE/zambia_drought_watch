@@ -8,7 +8,7 @@ Files in this folder are downloaded or generated locally and are not committed (
 | `raw/boundaries/` | geoBoundaries Zambia ADM1 and ADM2 GeoJSON | https://www.geoboundaries.org/api/current/gbOpen/ZMB/ |
 | `raw/landcover/` | ESA WorldCover tiles for Zambia | https://esa-worldcover.org/ |
 | `raw/reports/` | ReliefWeb API responses (JSON) and other permitted report sources | https://apidoc.reliefweb.int/ |
-| `reference/` | District name crosswalk and the drought-declared district list | Built by hand |
+| `reference/` | District name crosswalk and the drought-declared district list (**committed**, because they are built by hand and cannot be regenerated) | Built by hand |
 | `processed/` | District-month and district-dekad tables ready to load into PostgreSQL | Pipeline output |
 
 Record the access date for every download, because the CHIRPS citation asks for it and Preliminary files are revised.

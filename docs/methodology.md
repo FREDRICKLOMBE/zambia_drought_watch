@@ -9,9 +9,15 @@ This file records the rules the pipeline must follow, so results can be reproduc
 - **Name crosswalk:** a table (planned at `data/reference/district_name_crosswalk.csv`) will map each boundary name to the spellings found in reports (for example, variants of Shang'ombo and Chienge). Every coded report links to districts through this table.
 - **Aggregation:** for each district, calculate two rainfall values:
   - an **area-weighted** mean over the whole district
-  - a **cropland-weighted** mean, using the ESA WorldCover cropland class
+  - a **cropland-weighted** mean, using the ESA WorldCover 2021 (v200) cropland class (class 40)
 
-  Use the cropland-weighted value for agricultural alerts. Keep the area-weighted value for water and pasture context. If a district has too little cropland for a stable weight, fall back to the area-weighted value and flag it.
+  Use the cropland-weighted value for agricultural alerts. Keep the area-weighted value for water and pasture context.
+- **Cropland weights:** for each CHIRPS cell (0.05°), the weight is the fraction of its 10 m WorldCover pixels classed as cropland, multiplied by the fraction of the cell inside the district.
+- **Fallback rule:** use the area-weighted value instead, and set `cropland_fallback = true`, if either condition holds:
+  - cropland covers less than **2%** of the district's area, or
+  - fewer than **5** CHIRPS cells in the district have a cropland fraction of at least 1%.
+
+  Below these limits, a few cells would carry most of the weight, so a misclassified patch could drive the district's value. The limits are working values: after the cropland shares are computed, record how many districts fall back and which ones. If more than about 10 districts fall back, or a known farming district does, review the limits here before changing the code.
 - **Upstream water context:** a separate rainfall series for the upper Zambezi catchment above Lake Kariba (HydroBASINS). This series is shown as context only and is not used in district alerts.
 
 ## 2. Time periods

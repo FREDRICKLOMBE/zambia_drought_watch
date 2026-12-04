@@ -1,6 +1,8 @@
 # Data (downloaded or generated locally; see data/README.md)
 data/*
 !data/README.md
+# Hand-built reference tables are small and cannot be regenerated, so they are committed
+!data/reference/
 *.tif
 *.tiff
 *.nc
