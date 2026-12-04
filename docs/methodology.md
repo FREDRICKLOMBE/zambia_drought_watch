@@ -36,14 +36,39 @@ In Sections 3 and 6, "base period" means the operational base period for monitor
 
 | Indicator | Definition |
 | --- | --- |
-| Rolling three-month total | Sum of the last three calendar months of rainfall |
-| Percentile rank | Rank of the three-month total among the base-period totals ending in the same month |
-| SPI-3 | Standardized Precipitation Index over three months, fitted to the base period (cross-check for the percentile rank) |
-| Dekadal deficit | Dekad rainfall as a percentage of the base-period median for that dekad |
-| Dry spell | Longest run of consecutive days below 1 mm since season onset (daily CHIRPS) |
-| Deficit duration | Number of consecutive months with the three-month total below the 20th percentile |
+| Rolling three-month total | Sum of the last three calendar months of rainfall. Computed only for windows ending in December to April (Oct–Dec to Feb–Apr), which lie fully inside the rainy season |
+| Season-to-date total | Rainfall from 1 October to the end of the latest month. Used in place of the three-month total for windows ending in October and November |
+| Observed deficit total | The three-month total for windows ending in December to April, and the season-to-date total for windows ending in October and November. Sections 6 and 7 use this value |
+| Percentile rank | Rank of the observed deficit total among the base-period totals for the same window |
+| SPI-3 | Standardized Precipitation Index over three months, fitted to the base period (cross-check for the percentile rank). Windows ending in December to April only. Zero totals are handled as set out below |
+| Dekadal deficit | Dekad rainfall as a percentage of the base-period median for that dekad, when that median is at least 5 mm. Otherwise, the difference from the median in mm, flagged `low_climatology = true` |
+| Onset date | First day of the first dekad on or after 1 October with at least 25 mm, followed by two dekads totalling at least 20 mm (see below) |
+| Onset delay | Days between the district's base-period median onset date and this season's onset date. Before onset has occurred, the number of days elapsed since the median onset date |
+| Dry spell | Longest run of consecutive days below 1 mm since this season's onset (daily CHIRPS). Not computed before onset |
+| Deficit duration | Number of consecutive months with the observed deficit total below the 20th percentile |
 
 Monthly totals alone can hide a mid-season dry spell inside an otherwise normal month, so the dekadal and dry-spell indicators are required, not optional.
+
+### Early season (October and November)
+
+A three-month window ending in October (Aug–Oct) or November (Sep–Nov) includes dry-season months with close to 0 mm. Percentile ranks and SPI fits on those windows are unstable, so they are not computed. The season-to-date total takes their place until December, when the first full rainy-season window (Oct–Dec) is available.
+
+### Season onset
+
+The onset rule follows the AGRHYMET (1996) definition as applied to Zambia by Hachigonta, Reason and Tadross (2008), *An analysis of onset date and rainy season duration over Zambia*, Theoretical and Applied Climatology 91: 229–243:
+
+- search from 1 October, dekad by dekad
+- onset is the first day of the first dekad with **at least 25 mm**, if the next **two dekads total at least 20 mm**
+- if no onset is found by 31 January, record "no onset" for that season and log it
+
+The rule is applied to the agricultural district series: cropland-weighted, or area-weighted where the cropland fallback applies (Section 1). The 31 January cut-off is a working value. The rule needs rainfall from the two dekads after a candidate onset, so the onset is confirmed about 20 days after it happens. Until then, the dashboard shows it as "provisional", and the backtest uses only the onset known on the alert date.
+
+### Zero totals and small medians
+
+- **SPI-3:** fit a gamma distribution to the non-zero totals in the base period, and combine it with the share of zero totals *q*: *H(x) = q + (1 − q) G(x)*. If more than 20% of the base-period totals for a window are zero, do not report SPI-3 for that district and window, and log it.
+- **Dekadal deficit:** a percentage of a median close to 0 mm is meaningless, so the 5 mm limit in the table switches to an absolute difference in mm.
+
+The 5 mm and 20% limits are working values. Once the indicators are computed, record how many district-windows hit each limit, and review the limits here if many do.
 
 ## 4. Alert date and data versions
 
@@ -64,7 +89,7 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 
 - **Target:** rainfall in month *T* is below the district's own 20th percentile for that calendar month. Rainy-season months only.
 - **Thresholds:** calculated from **training seasons only**. Test-season rainfall must never affect a threshold used to label or predict.
-- **Features (core model):** rainfall only, all available on the alert date. These include recent monthly totals, percentile ranks, SPI-3, dekadal deficits, dry-spell length, deficit duration, calendar month, and district climatology.
+- **Features (core model):** rainfall only, all available on the alert date. These include recent monthly totals, the observed deficit total and its percentile rank, SPI-3, dekadal deficits, onset delay, dry-spell length, deficit duration, calendar month, and district climatology. Where an indicator is not defined (for example, SPI-3 in October and November, or dry spell before onset), the model receives it as missing with an indicator flag, not as zero.
 - **Optional extension:** add the Niño 3.4 index. Report it as a separate model, so the rainfall-only result stays visible.
 - **Split:** expanding window by season, never at random.
   - Minimum training period: 20 seasons (1981–82 to 2000–01).
@@ -75,8 +100,21 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 
 ## 6. Baseline and evaluation
 
-- **Persistence baseline:** flag month *T* if month *T−1* (Preliminary) was below its own 20th percentile.
-- **Metrics:** precision, recall, F1, Brier score, missed events, and false alerts. Accuracy is not reported, because about 80% of months are negative by construction.
+- **Persistence baseline (yes/no):** flag month *T* if month *T−1* (Preliminary) was below its own 20th percentile. If *T−1* has no valid threshold (it is outside the rainy season, or excluded by the zero-threshold rule), the baseline makes no flag. This always applies to October targets, because September is outside the rainy season. Report every metric both with and without October targets.
+- **Climatology baseline (probability):** for each district and target month, the forecast probability is the share of training seasons in which that month fell below the 20th percentile, about 0.2 by construction. It shows whether the model adds anything beyond the long-term average.
+- **From probability to flag:** the model outputs a probability, and a month is flagged when the probability is at or above a cut-off. The cut-off is chosen inside each fold, using training seasons only:
+  1. hold out the last 5 training seasons as a validation set
+  2. fit the model on the earlier training seasons
+  3. choose the cut-off that maximises F1 on the validation set
+  4. refit the model on all training seasons and apply that cut-off to the test season
+
+  Record the cut-off for every fold. Test-season data must never affect the cut-off.
+- **Metrics:**
+  - for yes/no flags (model and persistence): precision, recall, F1, missed events, and false alerts
+  - for probabilities (model and climatology): Brier score, **Brier skill score** against climatology (*BSS = 1 − BS_model / BS_climatology*), area under the precision–recall curve, and a reliability diagram
+
+  Accuracy is not reported, because about 80% of months are negative by construction.
+- **What "beats the baseline" means:** the model must have a higher F1 than persistence **and** a Brier skill score above 0, with the 95% confidence intervals below supporting both.
 - **Uncertainty:** 95% confidence intervals from a bootstrap that resamples **whole seasons** (the 25 test seasons in Section 5). Neighbouring districts and dry years are strongly correlated, so resampling district-months would overstate confidence.
 - **Reporting:** if the model does not beat the persistence baseline, report that clearly.
 
@@ -88,6 +126,8 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 | Warning | Three-month total below the 10th percentile, **or** two or more consecutive months below the 20th percentile, **or** a dry spell of 21+ days in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
 | Alert | Warning conditions **and** a model risk flag for the coming month | Prioritised visits from the ranked list; escalation to district disaster committees |
 
+In this table, "three-month total" means the observed deficit total from Section 3: the season-to-date total for windows ending in October and November.
+
 The thresholds and checks are working proposals. Before the dashboard is finalised, check them against Zambia's National Drought Plan (2018) and FAO drought guidance, and cite the source for each check.
 
 ### Labelling observed and predicted values
@@ -96,7 +136,7 @@ The alert levels combine two measures that answer different questions:
 
 | Measure | Question | Window | Status |
 | --- | --- | --- | --- |
-| Observed deficit | Has it already been unusually dry? | Three-month total ending in month *T−1* | Observed (Final or Preliminary) |
+| Observed deficit | Has it already been unusually dry? | Three-month total ending in month *T−1* (season-to-date total when *T−1* is October or November) | Observed (Final or Preliminary) |
 | Predicted risk | Will next month be unusually dry? | Single month *T* | Forecast |
 
 The dashboard must:
