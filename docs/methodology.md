@@ -73,6 +73,23 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 
 The thresholds and checks are working proposals. Before the dashboard is finalised, check them against Zambia's National Drought Plan (2018) and FAO drought guidance, and cite the source for each check.
 
+### Labelling observed and predicted values
+
+The alert levels combine two measures that answer different questions:
+
+| Measure | Question | Window | Status |
+| --- | --- | --- | --- |
+| Observed deficit | Has it already been unusually dry? | Three-month total ending in month *T−1* | Observed (Final or Preliminary) |
+| Predicted risk | Will next month be unusually dry? | Single month *T* | Forecast |
+
+The dashboard must:
+
+- show the two measures in separate fields, never as one combined score
+- name the window in every label (for example, "Observed: 3-month total, Nov–Jan" and "Forecast: February rainfall")
+- use a different visual style for forecasts (for example, hatched fill or an outline) from observed values
+- for every Watch, Warning, or Alert, list which condition triggered it (observed deficit, dry spell, deficit duration, or model flag), because a Watch from an observed deficit and a Watch from a forecast call for different checks
+- include a tooltip definition of each measure and its data version (Preliminary or Final)
+
 ## 8. Impact reports
 
 - **Collection:** use the ReliefWeb API (an approved `appname` is required; request it early). Scrape other sources only where robots.txt and the site terms allow it.
