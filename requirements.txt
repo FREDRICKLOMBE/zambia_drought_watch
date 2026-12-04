@@ -6,6 +6,7 @@ rioxarray
 rasterio
 netCDF4
 geopandas
+shapely>=2.0
 rasterstats
 scikit-learn
 requests
