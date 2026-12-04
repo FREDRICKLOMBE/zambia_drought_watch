@@ -16,9 +16,15 @@ This file records the rules the pipeline must follow, so results can be reproduc
 
 ## 2. Time periods
 
-- **Base period for thresholds:** 1991–2020.
+- **Data record:** CHIRPS v3 starts in 1981, so the first complete season is 1981–82.
+- **Season label:** a season runs from October to April and is named by its two years (for example, 2023–24 = October 2023 to April 2024).
 - **Rainy season:** October to April. Targets, alerts, and evaluation cover these months only. In May–September, most districts get close to 0 mm, so a percentile threshold has no meaning.
 - **Zero thresholds:** if a district's 20th percentile for a month is 0 mm, that district-month is excluded from the target and the exclusion is logged.
+- **Thresholds have two uses, with different rules:**
+  - **Operational thresholds** (dashboard, current-season monitoring, and the 2023–24 replay): fixed base period **1991–2020**, the WMO standard climate normal. This period ends before every season the dashboard covers, so it uses no future data.
+  - **Backtest thresholds** (model labels, features, and evaluation): recomputed for each test season from that season's training seasons only (see Section 5). The fixed 1991–2020 base period is never used in the backtest.
+
+In Sections 3 and 6, "base period" means the operational base period for monitoring and the training seasons of the current fold for the backtest.
 
 ## 3. Indicators
 
@@ -54,13 +60,18 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 - **Thresholds:** calculated from **training seasons only**. Test-season rainfall must never affect a threshold used to label or predict.
 - **Features (core model):** rainfall only, all available on the alert date. These include recent monthly totals, percentile ranks, SPI-3, dekadal deficits, dry-spell length, deficit duration, calendar month, and district climatology.
 - **Optional extension:** add the Niño 3.4 index. Report it as a separate model, so the rainfall-only result stays visible.
-- **Split:** by season, not at random. Train on earlier seasons and test on later ones. The 2023–24 season is kept out of training.
+- **Split:** expanding window by season, never at random.
+  - Minimum training period: 20 seasons (1981–82 to 2000–01).
+  - Test seasons: **2001–02 to 2025–26** (25 seasons), evaluated one at a time.
+  - For test season *S*: compute percentiles, SPI-3 fits, and labels from the seasons before *S* only; train on those seasons; predict *S*; then add *S* to the training set for the next fold.
+  - 2023–24 is a test season like any other, so its result is fully out-of-sample (trained on 1981–82 to 2022–23). It is also reported separately as the case study.
+  - Early folds have short training records (with 20 seasons, the 20th percentile is about the 4th-driest value), so report results for the early folds (2001–02 to 2005–06) separately as a sensitivity check.
 
 ## 6. Baseline and evaluation
 
 - **Persistence baseline:** flag month *T* if month *T−1* (Preliminary) was below its own 20th percentile.
 - **Metrics:** precision, recall, F1, Brier score, missed events, and false alerts. Accuracy is not reported, because about 80% of months are negative by construction.
-- **Uncertainty:** 95% confidence intervals from a bootstrap that resamples **whole seasons**. Neighbouring districts and dry years are strongly correlated, so resampling district-months would overstate confidence.
+- **Uncertainty:** 95% confidence intervals from a bootstrap that resamples **whole seasons** (the 25 test seasons in Section 5). Neighbouring districts and dry years are strongly correlated, so resampling district-months would overstate confidence.
 - **Reporting:** if the model does not beat the persistence baseline, report that clearly.
 
 ## 7. Alert levels (proposed)
