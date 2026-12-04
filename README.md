@@ -100,4 +100,23 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # then fill in database and ReliefWeb settings
+pip install -e .        # makes the zdw package importable
 ```
+
+## Running the pipeline
+
+Stage 1 downloads the data and builds district rainfall tables. Every download is logged with its access date in `data/download_manifest.csv`. Each step can be re-run: files already downloaded are skipped.
+
+```
+python -m zdw.boundaries                                   # 116 districts, 10 provinces
+python -m zdw.cropland                                     # WorldCover -> cropland fraction per 0.05° cell
+python -m zdw.weights                                      # cell weights and cropland fallback per district
+python -m zdw.chirps monthly --start 1981-01 --end 2026-10 # about 550 files
+python -m zdw.chirps dekad   --start 1981-01 --end 2026-10
+python -m zdw.chirps daily   --start 1981-01 --end 2026-10 # reads only the Zambia window of each file
+python -m zdw.aggregate monthly                            # -> data/processed/district_monthly.csv
+python -m zdw.aggregate dekad
+python -m zdw.aggregate daily
+```
+
+Run the tests with `pip install -r requirements-dev.txt` and then `pytest`.

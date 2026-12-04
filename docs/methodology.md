@@ -5,7 +5,7 @@ This file records the rules the pipeline must follow, so results can be reproduc
 ## 1. Spatial units
 
 - **District boundaries:** geoBoundaries Zambia ADM2 (gbOpen, 2020). This dataset has 116 districts (checked against the geoBoundaries API, November 2026). Do not mix boundary editions or sources.
-- **Provinces:** geoBoundaries district files do not usually include a province field. Assign each district to a province from geoBoundaries ADM1, either with a spatial join (district centroid within province) or a lookup table. Then check that the result has 10 provinces and 116 districts.
+- **Provinces:** geoBoundaries district files do not usually include a province field. Assign each district to a province from geoBoundaries ADM1, with a spatial join on each district's representative point (a point guaranteed to lie inside the district; a centroid can fall outside a concave district). ADM1 comes from a different source (Zambia Data Hub) than ADM2 (GRID3), so also record the share of each district's area inside its assigned province, and review any district below 90%. Then check that the result has 10 provinces and 116 districts.
 - **Name crosswalk:** a table (planned at `data/reference/district_name_crosswalk.csv`) will map each boundary name to the spellings found in reports (for example, variants of Shang'ombo and Chienge). Every coded report links to districts through this table.
 - **Aggregation:** for each district, calculate two rainfall values:
   - an **area-weighted** mean over the whole district
@@ -81,7 +81,7 @@ CHIRPS v3 comes in two versions:
 - CHIRPS **Final** data up to and including month *T−2*
 - CHIRPS **Preliminary** pentads for month *T−1*
 
-The backtest must follow the same rule. Check whether archived Preliminary files exist for the test seasons. If they do not, use Final data for *T−1* as a stand-in and label every result from that backtest as an **optimistic upper bound**.
+The backtest must follow the same rule. Check whether archived Preliminary files exist for the test seasons. As checked in December 2026, the CHIRPS v3 Preliminary archive for Africa starts in January 2025 (pentads; only a few dekads are kept), so only the 2025–26 season has Preliminary data for every alert date. If they do not, use Final data for *T−1* as a stand-in and label every result from that backtest as an **optimistic upper bound**.
 
 The dashboard shows the data version (Preliminary or Final) and the observation date for every value.
 
