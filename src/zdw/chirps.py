@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
-from rasterio.windows import from_bounds
+from rasterio.windows import Window
 
 from . import config
 from .grid import Grid
@@ -81,11 +81,23 @@ def items(product: str, start: str, end: str) -> list[Item]:
 
 
 def clip_to_grid(src: rasterio.io.DatasetReader, grid: Grid) -> tuple[np.ndarray, dict]:
-    """Read the grid's window from src. Fails if the cells do not line up."""
-    win = from_bounds(*grid.bounds, transform=src.transform).round_offsets().round_lengths()
+    """Read the grid's window from src. Fails if the cells do not line up.
+
+    CHIRPS stores its cell size in single precision (0.05000000074505806), so
+    the window offset is rounded to the nearest cell, not floored. Flooring
+    picks the cell one to the west once the tiny excess adds up over ~800 cells.
+    """
+    t = src.transform
+    col_off = round((grid.west - t.c) / t.a)
+    row_off = round((t.f - grid.north) / -t.e)
+    win = Window(col_off, row_off, grid.width, grid.height)
+    if (col_off < 0 or row_off < 0 or col_off + grid.width > src.width
+            or row_off + grid.height > src.height):
+        raise ValueError("the Zambia grid is not inside this raster")
     data = src.read(1, window=win, out_dtype="float32")
     transform = src.window_transform(win)
-    grid.offset_of(transform)  # raises if misaligned or a different cell size
+    if grid.offset_of(transform) != (0, 0):  # raises if misaligned or a different cell size
+        raise ValueError("clipped window does not start at the grid origin")
     if data.shape != (grid.height, grid.width):
         raise ValueError(f"clipped shape {data.shape} != grid {(grid.height, grid.width)}")
     nod = src.nodata

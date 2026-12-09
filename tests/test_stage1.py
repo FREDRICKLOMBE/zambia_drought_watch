@@ -219,3 +219,36 @@ def test_province_assignment_handles_concave_district():
     out = assign_provinces(d, p)
     assert out.loc[0, "province"] == "P"
     assert out.loc[0, "province_overlap"] == pytest.approx(1.0)
+
+
+def test_clip_real_chirps_africa_header(tmp_path):
+    """Regression: CHIRPS v3 Africa files store the cell size in single precision.
+
+    Header read from the CHC server (December 2026): origin 20 W, 40 N,
+    cell size 0.05000000074505806, 1500 x 1600 cells. Flooring the window
+    offset picked the cell one to the west of Zambia's grid origin.
+    """
+    g = Grid.from_bbox()  # the real Zambia grid
+    a = 0.05000000074505806
+    data = np.zeros((1600, 1500), dtype="float32")
+    r0, c0 = round((40 - g.north) / 0.05), round((g.west + 20) / 0.05)  # 960, 830
+    data[r0, c0] = 7.0  # grid's top-left cell
+    data[r0 + g.height - 1, c0 + g.width - 1] = 9.0  # grid's bottom-right cell
+    data[r0, c0 - 1] = 99.0  # the cell the old code wrongly started from
+    write_raster(tmp_path / "africa.tif", data, Affine(a, 0, -20.0, 0, -a, 40.0))
+    with rasterio.open(tmp_path / "africa.tif") as src:
+        out, profile = chirps.clip_to_grid(src, g)
+    assert out.shape == (g.height, g.width)
+    assert out[0, 0] == 7.0 and out[-1, -1] == 9.0
+    assert 99.0 not in out
+    assert profile["transform"] == g.transform
+
+
+def test_offset_tolerance_still_catches_real_shifts():
+    g = small_grid()
+    a = 0.05000000074505806
+    # single-precision size over ~1000 cells: accepted
+    assert g.offset_of(Affine(a, 0, 30.0 - 1000 * a, 0, -a, -10.0)) == (0, -1000)
+    # a shift of a hundredth of a cell (~550 m): rejected
+    with pytest.raises(ValueError):
+        g.offset_of(Affine(RES, 0, 30.0005, 0, -RES, -10.0))
