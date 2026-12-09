@@ -51,18 +51,24 @@ class Grid:
         boxes = shapely.box(x0, y1 - self.res, x0 + self.res, y1)
         return boxes, rows, cols
 
-    def offset_of(self, transform: Affine, tol: float = 1e-6) -> tuple[int, int]:
+    def offset_of(self, transform: Affine, size_tol: float = 1e-6,
+                  pos_tol: float = 1e-3) -> tuple[int, int]:
         """(row, col) in this grid of another raster's top-left cell.
 
         Raises if the other raster's cells are not the same size or not aligned,
-        because the pipeline never resamples rainfall.
+        because the pipeline never resamples rainfall. size_tol is in degrees.
+        pos_tol is in cells (1e-3 cell is about 5 m): it absorbs the rounding of
+        cell sizes stored in single precision, as CHIRPS does, while a real
+        shift such as half a cell is still caught.
         """
-        if abs(transform.a - self.res) > tol or abs(-transform.e - self.res) > tol:
+        if abs(transform.a - self.res) > size_tol or abs(-transform.e - self.res) > size_tol:
             raise ValueError(f"cell size {transform.a}, {transform.e} does not match {self.res}")
         col = (transform.c - self.west) / self.res
         row = (self.north - transform.f) / self.res
-        if abs(col - round(col)) > tol or abs(row - round(row)) > tol:
-            raise ValueError("raster is not aligned with the 0.05-degree grid")
+        if abs(col - round(col)) > pos_tol or abs(row - round(row)) > pos_tol:
+            raise ValueError(
+                f"raster is not aligned with the {self.res}-degree grid "
+                f"(offset {col:.6f} columns, {row:.6f} rows)")
         return round(row), round(col)
 
 
