@@ -252,3 +252,15 @@ def test_offset_tolerance_still_catches_real_shifts():
     # a shift of a hundredth of a cell (~550 m): rejected
     with pytest.raises(ValueError):
         g.offset_of(Affine(RES, 0, 30.0005, 0, -RES, -10.0))
+
+
+def test_unfinished_downloads_are_ignored(tmp_path):
+    from zdw.aggregate import period_of, rainfall_files
+    for name in ["chirps-v3.0.dekad.1981-01-1.tif", "chirps-v3.0.dekad.1981-01-2.tif",
+                 "chirps-v3.0.dekad.1981-01-3.part.tif", "notes.tif"]:
+        (tmp_path / name).write_bytes(b"")
+    files = rainfall_files(tmp_path, "dekad")
+    assert [p.name for p in files] == ["chirps-v3.0.dekad.1981-01-1.tif",
+                                       "chirps-v3.0.dekad.1981-01-2.tif"]
+    with pytest.raises(ValueError):
+        period_of(tmp_path / "chirps-v3.0.dekad.1981-01-3.part.tif", "dekad")

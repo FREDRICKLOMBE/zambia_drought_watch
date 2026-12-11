@@ -124,6 +124,7 @@ def get(item: Item, grid: Grid, out_dir: Path = OUT_DIR) -> str:
     dest = out_dir / item.product / item.filename
     if dest.exists():
         return "skip"
+    dest.with_suffix(".part.tif").unlink(missing_ok=True)  # left by an interrupted run
     try:
         if item.product == "daily":
             # Cloud-optimised: read only the Zambia window over HTTP range requests.

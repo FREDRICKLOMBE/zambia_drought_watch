@@ -77,9 +77,20 @@ class Aggregator:
 def period_of(path: Path, product: str) -> str:
     stem = path.name.removesuffix(".tif")
     prefix = f"chirps-v3.0.{product}."
-    if not stem.startswith(prefix):
+    if not stem.startswith(prefix) or stem.endswith(".part"):
         raise ValueError(f"unexpected file name {path.name}")
     return stem[len(prefix):]
+
+
+def rainfall_files(folder: Path, product: str) -> list[Path]:
+    """Finished rasters for a product, leaving out *.part.tif left by an interrupted download."""
+    prefix = f"chirps-v3.0.{product}."
+    files = sorted(p for p in folder.glob(prefix + "*.tif") if not p.name.endswith(".part.tif"))
+    partial = sorted(folder.glob("*.part.tif"))
+    if partial:
+        log.warning("ignoring %d unfinished download(s) in %s; re-run zdw.chirps to replace them",
+                    len(partial), folder)
+    return files
 
 
 def run(product: str, files: list[Path], agg: Aggregator) -> pd.DataFrame:
@@ -119,7 +130,7 @@ def main(argv=None) -> None:
     grid = Grid.from_bbox()
     w = pd.read_csv(config.PROCESSED / "district_cell_weights.csv")
     s = pd.read_csv(config.PROCESSED / "district_cropland_summary.csv")
-    files = list((CHIRPS_DIR / a.product).glob("*.tif"))
+    files = rainfall_files(CHIRPS_DIR / a.product, a.product)
     if not files:
         raise SystemExit(f"no files in {CHIRPS_DIR / a.product}; run zdw.chirps first")
     out = run(a.product, files, Aggregator(w, s, grid))
