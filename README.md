@@ -25,7 +25,7 @@ The detailed rules for thresholds, data versions, evaluation, alert levels, and 
 
 | Source | Use |
 | --- | --- |
-| [CHIRPS v3](https://chc.ucsb.edu/data/chirps3) | Monthly, dekadal, and daily gridded rainfall: Final for the historical baseline and case study; Preliminary for the latest month and for alert simulation. CC BY 4.0 |
+| [CHIRPS v3](https://chc.ucsb.edu/data/chirps3) | Monthly, dekadal, and pentadal gridded rainfall: Final for the historical baseline and case study; Preliminary for the latest month and for alert simulation. CC BY 4.0 |
 | [geoBoundaries Zambia ADM2](https://www.geoboundaries.org/api/current/gbOpen/ZMB/ADM2/) | Fixed 2020 district boundaries from GRID3 and Zambia’s Office of the Surveyor General (116 districts; source updated January 2023). CC BY 4.0 |
 | [geoBoundaries Zambia ADM1](https://www.geoboundaries.org/api/current/gbOpen/ZMB/ADM1/) | Province boundaries, joined to districts for the province filter |
 | [FAO Zambia drought case study](https://www.fao.org/in-action/drought-portal/preparedness/vulnerability-and-impact-assessment/national-case-studies/zambia/) | Context on drought and documented agricultural impacts, including the national emergency declared on 29 February 2024 |
@@ -113,10 +113,10 @@ python -m zdw.cropland                                     # WorldCover -> cropl
 python -m zdw.weights                                      # cell weights and cropland fallback per district
 python -m zdw.chirps monthly --start 1981-01 --end 2026-10 # about 550 files
 python -m zdw.chirps dekad   --start 1981-01 --end 2026-10
-python -m zdw.chirps daily   --start 1981-01 --end 2026-10 # reads only the Zambia window of each file
+python -m zdw.chirps pentad  --start 1981-10 --end 2026-04 --rainy-season-only  # for dry spells; Oct-Apr only
 python -m zdw.aggregate monthly                            # -> data/processed/district_monthly.csv
 python -m zdw.aggregate dekad
-python -m zdw.aggregate daily
+python -m zdw.aggregate pentad
 ```
 
 Run the tests with `pip install -r requirements-dev.txt` and then `pytest`.

@@ -44,10 +44,22 @@ In Sections 3 and 6, "base period" means the operational base period for monitor
 | Dekadal deficit | Dekad rainfall as a percentage of the base-period median for that dekad, when that median is at least 5 mm. Otherwise, the difference from the median in mm, flagged `low_climatology = true` |
 | Onset date | First day of the first dekad on or after 1 October with at least 25 mm, followed by two dekads totalling at least 20 mm (see below) |
 | Onset delay | Days between the district's base-period median onset date and this season's onset date. Before onset has occurred, the number of days elapsed since the median onset date |
-| Dry spell | Longest run of consecutive days below 1 mm since this season's onset (daily CHIRPS). Not computed before onset |
+| Dry spell | Longest run of consecutive **dry pentads** since this season's onset, using CHIRPS Final pentads. A pentad is dry if it has less than 5 mm. Reported in days (the sum of the pentads' lengths). Not computed before onset (see below) |
 | Deficit duration | Number of consecutive months with the observed deficit total below the 20th percentile |
 
 Monthly totals alone can hide a mid-season dry spell inside an otherwise normal month, so the dekadal and dry-spell indicators are required, not optional.
+
+### Dry spells from pentads
+
+The dry-spell indicator uses pentads (5-day totals), not daily CHIRPS:
+
+- The CHC describes CHIRPS daily values as derived from pentads, not as an independent daily product. Each pentad total is split across its days using ERA5 or IMERG. When that helper dataset shows no rain but CHIRPS does, the total is spread evenly over the days, which can create runs of wet days that are an artefact of the method. Those artefacts would shorten dry spells. The CHC recommends pentadal or monthly totals wherever the analysis allows.
+- **Dry pentad:** less than 5 mm, which is an average of 1 mm a day, the same threshold as the usual daily definition.
+- **Pentad lengths:** pentads 1 to 5 of each month are 5 days each (days 1–5, 6–10, 11–15, 16–20, 21–25). Pentad 6 runs from day 26 to the end of the month, so it is 3 to 6 days. A spell's length in days is the sum of its pentads' lengths.
+- **Start of counting:** onset always starts on the first day of a dekad (Section 3), and each dekad is exactly two pentads, so counting starts on a pentad boundary.
+- **Data needed:** pentads are only used from October to April, so only those months are downloaded.
+
+**Limitation.** Dry spells are measured in steps of about 5 days. A pentad with one rainy day of 5 mm or more and four dry days counts as wet, so pentad-based spells can be shorter than the true run of dry days. The indicator is therefore conservative: it can miss a spell, but it does not invent one.
 
 ### Early season (October and November)
 
@@ -123,10 +135,10 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 | Level | Rule | Proposed field checks |
 | --- | --- | --- |
 | Watch | Three-month total below the 20th percentile, **or** model risk flag on | Review crop-condition reports; confirm with district agriculture officers |
-| Warning | Three-month total below the 10th percentile, **or** two or more consecutive months below the 20th percentile, **or** a dry spell of 21+ days in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
+| Warning | Three-month total below the 10th percentile, **or** two or more consecutive months below the 20th percentile, **or** a dry spell of 20+ days (four or more consecutive dry pentads) in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
 | Alert | Warning conditions **and** a model risk flag for the coming month | Prioritised visits from the ranked list; escalation to district disaster committees |
 
-In this table, "three-month total" means the observed deficit total from Section 3: the season-to-date total for windows ending in October and November.
+In this table, "three-month total" means the observed deficit total from Section 3: the season-to-date total for windows ending in October and November. The dry-spell limit is 20 days because spells are measured in whole pentads (Section 3); four standard pentads make 20 days, which is the closest match to the earlier 21-day rule.
 
 The thresholds and checks are working proposals. Before the dashboard is finalised, check them against Zambia's National Drought Plan (2018) and FAO drought guidance, and cite the source for each check.
 

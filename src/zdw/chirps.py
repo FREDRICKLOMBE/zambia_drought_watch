@@ -4,7 +4,9 @@ Products (methodology Sections 3-4):
 
   monthly          Final, Africa monthly GeoTIFFs
   dekad            Final, Africa dekadal GeoTIFFs (dekads 1-3 of each month)
+  pentad           Final, Africa pentadal GeoTIFFs (pentads 1-6), for dry spells
   daily            Final, ERA5-disaggregated ("rnl") global COGs, read remotely
+                   (available, but the methodology uses pentads instead)
   prelim-pentad    Preliminary, Africa pentads (archive starts January 2025)
   prelim-dekad     Preliminary, Africa dekads
 
@@ -12,9 +14,12 @@ Each file is clipped to the Zambia box (config.ZAMBIA_BBOX) on the 0.05-degree
 grid and saved as a compressed GeoTIFF under data/raw/chirps/<product>/.
 Existing files are skipped, so the command can be re-run to resume.
 
+--rainy-season-only skips May to September, which the dry-spell indicator
+never uses (methodology Section 3).
+
 Usage:
   python -m zdw.chirps monthly --start 1981-01 --end 2026-10
-  python -m zdw.chirps daily --start 1981-01 --end 2026-10
+  python -m zdw.chirps pentad --start 1981-10 --end 2026-04 --rainy-season-only
 """
 
 from __future__ import annotations
@@ -58,15 +63,24 @@ def months(start: str, end: str):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def items(product: str, start: str, end: str) -> list[Item]:
+RAINY_MONTHS = {10, 11, 12, 1, 2, 3, 4}
+
+
+def items(product: str, start: str, end: str, rainy_season_only: bool = False) -> list[Item]:
     out = []
     for y, m in months(start, end):
+        if rainy_season_only and m not in RAINY_MONTHS:
+            continue
         if product == "monthly":
             out.append(Item(product, f"{y}-{m:02d}", config.CHIRPS_MONTHLY.format(year=y, month=m)))
         elif product in ("dekad", "prelim-dekad"):
             tpl = config.CHIRPS_DEKAD if product == "dekad" else config.CHIRPS_PRELIM_DEKAD
             for k in (1, 2, 3):
                 out.append(Item(product, f"{y}-{m:02d}-{k}", tpl.format(year=y, month=m, dekad=k)))
+        elif product == "pentad":
+            for k in range(1, 7):
+                out.append(Item(product, f"{y}-{m:02d}-{k}",
+                                config.CHIRPS_PENTAD.format(year=y, month=m, pentad=k)))
         elif product == "prelim-pentad":
             for k in range(1, 7):
                 out.append(Item(product, f"{y}-{m:02d}-{k}",
@@ -152,13 +166,15 @@ def get(item: Item, grid: Grid, out_dir: Path = OUT_DIR) -> str:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("product", choices=["monthly", "dekad", "daily", "prelim-pentad", "prelim-dekad"])
+    ap.add_argument("product", choices=["monthly", "dekad", "pentad", "daily", "prelim-pentad", "prelim-dekad"])
     ap.add_argument("--start", required=True, help="first month, YYYY-MM")
     ap.add_argument("--end", required=True, help="last month, YYYY-MM")
+    ap.add_argument("--rainy-season-only", action="store_true",
+                    help="skip May to September (not used by the dry-spell indicator)")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     grid = Grid.from_bbox()
-    todo = items(a.product, a.start, a.end)
+    todo = items(a.product, a.start, a.end, a.rainy_season_only)
     counts = {"ok": 0, "skip": 0, "missing": 0}
     for i, it in enumerate(todo, 1):
         counts[get(it, grid)] += 1

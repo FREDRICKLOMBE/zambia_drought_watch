@@ -264,3 +264,23 @@ def test_unfinished_downloads_are_ignored(tmp_path):
                                        "chirps-v3.0.dekad.1981-01-2.tif"]
     with pytest.raises(ValueError):
         period_of(tmp_path / "chirps-v3.0.dekad.1981-01-3.part.tif", "dekad")
+
+
+def test_pentad_items_and_rainy_season_filter():
+    p = chirps.items("pentad", "2023-12", "2023-12")
+    assert len(p) == 6
+    assert p[0].url.endswith("/pentads/africa/tifs/chirps-v3.0.2023.12.1.tif")
+    assert p[-1].period == "2023-12-6" and p[0].product == "pentad"
+    # Oct 1981 to Apr 1982: 7 rainy months, May-Sep skipped
+    season = chirps.items("pentad", "1981-10", "1982-09", rainy_season_only=True)
+    assert len(season) == 7 * 6
+    assert {it.period[:7] for it in season} == {
+        "1981-10", "1981-11", "1981-12", "1982-01", "1982-02", "1982-03", "1982-04"}
+    assert len(chirps.items("pentad", "1981-10", "1982-09")) == 12 * 6
+
+
+def test_aggregate_knows_pentads():
+    from zdw.aggregate import VERSION, period_of
+    from pathlib import Path
+    assert VERSION["pentad"] == "final"
+    assert period_of(Path("chirps-v3.0.pentad.2023-12-6.tif"), "pentad") == "2023-12-6"

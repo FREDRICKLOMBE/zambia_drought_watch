@@ -13,7 +13,7 @@ valid_share records the share of the district's area weight with data.
 Usage:
   python -m zdw.aggregate monthly     # -> data/processed/district_monthly.csv
   python -m zdw.aggregate dekad
-  python -m zdw.aggregate daily
+  python -m zdw.aggregate pentad
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from .chirps import OUT_DIR as CHIRPS_DIR
 from .grid import Grid
 
 log = logging.getLogger(__name__)
-VERSION = {"monthly": "final", "dekad": "final", "daily": "final",
+VERSION = {"monthly": "final", "dekad": "final", "pentad": "final", "daily": "final",
            "prelim-pentad": "preliminary", "prelim-dekad": "preliminary"}
 
 
