@@ -95,28 +95,105 @@ data/          local data, not committed (see data/README.md)
 
 ## Setup
 
+### Windows (recommended: Anaconda)
+
+The geospatial libraries (GDAL, rasterio, geopandas) install most reliably from conda-forge. In **Anaconda Prompt**, or a VS Code terminal set to Command Prompt:
+
 ```
+cd %USERPROFILE%\Documents
+git clone https://github.com/FREDRICKLOMBE/zambia_drought_watch.git
+cd zambia_drought_watch
+conda create -n zdw -c conda-forge python=3.12 geopandas rasterio shapely pandas numpy scipy xarray rioxarray netcdf4 rasterstats scikit-learn requests beautifulsoup4 psycopg2 sqlalchemy python-dotenv pytest git
+conda activate zdw
+pip install -e .
+copy .env.example .env
+```
+
+### macOS and Linux
+
+```
+git clone https://github.com/FREDRICKLOMBE/zambia_drought_watch.git
+cd zambia_drought_watch
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # then fill in database and ReliefWeb settings
-pip install -e .        # makes the zdw package importable
+pip install -r requirements-dev.txt
+pip install -e .
+cp .env.example .env
 ```
+
+`pip install -e .` makes the `zdw` package importable and picks up code changes after `git pull` without reinstalling. Fill in `.env` (database and ReliefWeb settings) before the later stages. Stage 1 does not need it.
+
+### Check the setup
+
+```
+pytest
+```
+
+All tests should pass. They use small synthetic data and need no internet.
 
 ## Running the pipeline
 
-Stage 1 downloads the data and builds district rainfall tables. Every download is logged with its access date in `data/download_manifest.csv`. Each step can be re-run: files already downloaded are skipped.
+### Stage 1: download data and build district rainfall tables
+
+Run each step from the project folder with the environment active (`conda activate zdw` or `source .venv/bin/activate`). Run the steps in this order, because each uses the output of the steps before it.
+
+| # | Command | What it does | Output (in `data/`) | Download |
+| --- | --- | --- | --- | --- |
+| 1 | `python -m zdw.boundaries` | Downloads district and province boundaries, assigns each district a province, checks there are 116 districts in 10 provinces | `processed/districts.geojson` | < 50 MB |
+| 2 | `python -m zdw.cropland` | Downloads 25 WorldCover tiles and counts cropland pixels in each 0.05° cell. The tiles are deleted afterwards (keep them with `--keep-tiles`) | `processed/cropland_fraction.tif` | about 3 GB, temporary |
+| 3 | `python -m zdw.weights` | Works out how much of each cell lies in each district, and applies the cropland fallback rule | `processed/district_cell_weights.csv`, `processed/district_cropland_summary.csv` | none |
+| 4 | `python -m zdw.chirps monthly --start 1981-01 --end 2026-10` | Monthly rainfall, Final | `raw/chirps/monthly/` (550 files) | about 3 GB |
+| 5 | `python -m zdw.chirps dekad --start 1981-01 --end 2026-10` | Dekadal (10-day) rainfall, Final | `raw/chirps/dekad/` (1,650 files) | about 7 GB |
+| 6 | `python -m zdw.chirps pentad --start 1981-10 --end 2026-04 --rainy-season-only` | Pentadal (5-day) rainfall for dry spells, October–April only | `raw/chirps/pentad/` (1,890 files) | about 7 GB |
+| 7 | `python -m zdw.aggregate monthly` | District means for every month | `processed/district_monthly.csv` | none |
+| 8 | `python -m zdw.aggregate dekad` | District means for every dekad | `processed/district_dekad.csv` | none |
+| 9 | `python -m zdw.aggregate pentad` | District means for every rainy-season pentad | `processed/district_pentad.csv` | none |
+
+The download sizes are what is transferred. Only the Zambia window of each CHIRPS file is kept on disk, so the saved files are much smaller.
+
+**End dates.** `2026-10` was the last month of Final data when this was written. Final data for a month is usually published in the third week of the following month. Check the [CHIRPS v3 folder](https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/africa/tifs/) for the latest month and use it as `--end`. Pentads stop at April, the end of the last complete rainy season.
+
+**Interrupted downloads.** Every download step can be stopped and run again. Files already downloaded are skipped. A file is saved under a temporary `.part.tif` name and renamed only when complete, so an interruption never leaves a broken file under its real name. The next run replaces any leftover `.part.tif`, and the aggregation steps ignore them.
+
+**Download log.** Every download is recorded with its URL, size, checksum, and access date in `data/download_manifest.csv`. Commit this file after each download session: it gives the access date the CHIRPS citation asks for.
+
+### Checks after Stage 1
+
+| Step | What to look for |
+| --- | --- |
+| `zdw.boundaries` | `116 districts in 10 provinces`. Review any warning about districts with less than 90% of their area inside their province |
+| `zdw.weights` | The line `N of 116 districts fall back to the area-weighted mean`. If N is more than about 10, or a known farming district falls back, review the limits in `docs/methodology.md` Section 1 before changing the code |
+| `zdw.chirps` | The final line should show `'missing': 0` |
+| `zdw.aggregate` | The row counts below, and no warning about district-periods with rainfall data for less than 95% of their area |
+
+Expected row counts, with 116 districts and the end dates above:
+
+| File | Periods | Rows |
+| --- | --- | --- |
+| `district_monthly.csv` | 550 | 63,800 |
+| `district_dekad.csv` | 1,650 | 191,400 |
+| `district_pentad.csv` | 1,890 | 219,240 |
+
+### Adding new data later
+
+Run the download for the new months only, then re-run the aggregation for that product. For example, once November 2026 is published:
 
 ```
-python -m zdw.boundaries                                   # 116 districts, 10 provinces
-python -m zdw.cropland                                     # WorldCover -> cropland fraction per 0.05° cell
-python -m zdw.weights                                      # cell weights and cropland fallback per district
-python -m zdw.chirps monthly --start 1981-01 --end 2026-10 # about 550 files
-python -m zdw.chirps dekad   --start 1981-01 --end 2026-10
-python -m zdw.chirps pentad  --start 1981-10 --end 2026-04 --rainy-season-only  # for dry spells; Oct-Apr only
-python -m zdw.aggregate monthly                            # -> data/processed/district_monthly.csv
+python -m zdw.chirps monthly --start 2026-11 --end 2026-11
+python -m zdw.chirps dekad --start 2026-11 --end 2026-11
+python -m zdw.chirps pentad --start 2026-11 --end 2026-11 --rainy-season-only
+python -m zdw.aggregate monthly
 python -m zdw.aggregate dekad
 python -m zdw.aggregate pentad
 ```
 
-Run the tests with `pip install -r requirements-dev.txt` and then `pytest`.
+The aggregation steps rebuild each table from all downloaded files, so there is nothing to merge by hand.
+
+### Getting code updates
+
+```
+git pull
+pytest
+```
+
+No reinstall is needed after `git pull`, unless `requirements.txt` changed.
