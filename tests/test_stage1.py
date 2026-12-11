@@ -144,19 +144,45 @@ def test_fallback_rule():
     crop[:, :2] = 0.5  # district A: lots of cropland
     crop[0, 2] = 0.5  # district B: one cell only
     w = cell_weights(two_districts(), g, crop)
+    # A: 8 cells of equal cropland -> 8 effective cells
     s = fallback_summary(w).set_index("district_id")
+    assert s.loc["A", "n_crop_cells"] == 8
+    assert s.loc["A", "n_effective_crop_cells"] == pytest.approx(8.0, rel=1e-3)
+    assert s.loc["A", "cropland_fallback"]  # fewer than 10 effective cells
+    # with a lower effective-cell limit, only the cell-count rule applies
+    s = fallback_summary(w, min_effective=5).set_index("district_id")
     assert not s.loc["A", "cropland_fallback"]
     assert s.loc["B", "n_crop_cells"] == 1
     assert s.loc["B", "cropland_fallback"]  # fewer than 5 crop cells
 
 
-def test_fallback_share_limit():
-    w = pd.DataFrame({"district_id": ["C"] * 10, "area_weight": 1.0,
+def test_low_share_spread_over_many_cells_does_not_fall_back():
+    # 1.5% cropland spread evenly over 40 cells: sparse but stable
+    w = pd.DataFrame({"district_id": ["C"] * 40, "area_weight": 1.0,
                       "crop_fraction": 0.015, "crop_weight": 0.015})
     s = fallback_summary(w).set_index("district_id")
-    assert s.loc["C", "n_crop_cells"] == 10
     assert s.loc["C", "cropland_share"] == pytest.approx(0.015)
-    assert s.loc["C", "cropland_fallback"]  # share below 2%
+    assert s.loc["C", "n_effective_crop_cells"] == pytest.approx(40.0)
+    assert not s.loc["C", "cropland_fallback"]
+
+
+def test_concentrated_cropland_falls_back():
+    # 30 cells with some cropland, but one cell holds almost all of it
+    frac = np.full(30, 0.02)
+    frac[0] = 0.9
+    w = pd.DataFrame({"district_id": "D", "area_weight": 1.0,
+                      "crop_fraction": frac, "crop_weight": frac})
+    s = fallback_summary(w).set_index("district_id")
+    assert s.loc["D", "n_crop_cells"] == 30
+    assert s.loc["D", "n_effective_crop_cells"] < 10
+    assert s.loc["D", "cropland_fallback"]
+
+
+def test_effective_cells():
+    from zdw.weights import effective_cells
+    assert effective_cells(pd.Series([1.0] * 7)) == pytest.approx(7.0)
+    assert effective_cells(pd.Series([1.0, 0.0, 0.0])) == pytest.approx(1.0)
+    assert effective_cells(pd.Series([0.0, 0.0])) == 0.0
 
 
 def test_aggregation_means_and_nodata():
