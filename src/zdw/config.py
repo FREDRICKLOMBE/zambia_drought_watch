@@ -54,6 +54,9 @@ GRID_RES = 0.05  # CHIRPS cell size in degrees
 ZAMBIA_BBOX = (21.5, -18.5, 34.0, -8.0)  # west, south, east, north
 
 # --- Cropland fallback rule (methodology Section 1) ---------------------------
-FALLBACK_MIN_CROPLAND_SHARE = 0.02  # cropland below 2% of district area
 FALLBACK_MIN_CROP_CELLS = 5  # fewer than 5 cells ...
-FALLBACK_CELL_MIN_CROP_FRACTION = 0.01  # ... with at least 1% cropland
+FALLBACK_CELL_MIN_CROP_FRACTION = 0.01  # ... with at least 1% cropland, or
+FALLBACK_MIN_EFFECTIVE_CELLS = 10.0  # cropland weight in fewer than 10 effective cells
+# Number of districts falling back when the rule was reviewed (December 2026).
+# A different count means an input or a limit changed: review before coding.
+FALLBACK_REVIEWED_COUNT = 13

@@ -14,10 +14,22 @@ This file records the rules the pipeline must follow, so results can be reproduc
   Use the cropland-weighted value for agricultural alerts. Keep the area-weighted value for water and pasture context.
 - **Cropland weights:** for each CHIRPS cell (0.05°), the weight is the fraction of its 10 m WorldCover pixels classed as cropland, multiplied by the fraction of the cell inside the district.
 - **Fallback rule:** use the area-weighted value instead, and set `cropland_fallback = true`, if either condition holds:
-  - cropland covers less than **2%** of the district's area, or
-  - fewer than **5** CHIRPS cells in the district have a cropland fraction of at least 1%.
+  - fewer than **5** CHIRPS cells in the district have a cropland fraction of at least 1%, or
+  - the cropland weight is concentrated in fewer than **10 effective cells**. The effective number of cells is *(Σw)² / Σw²*, where *w* is each cell's cropland weight. It equals the number of cells when the weight is spread evenly, and falls towards 1 as a few cells take most of it.
 
-  Below these limits, a few cells would carry most of the weight, so a misclassified patch could drive the district's value. The limits are working values: after the cropland shares are computed, record how many districts fall back and which ones. If more than about 10 districts fall back, or a known farming district does, review the limits here before changing the code.
+  Both conditions catch the case the rule exists for: a few cells carrying most of the weight, so that a misclassified patch could drive the district's value. A low cropland share on its own does not, if the cropland is spread over many cells.
+
+### Fallback review (December 2026)
+
+The first rule also required cropland to cover at least 2% of the district. On the first real run, 30 of 116 districts fell back, so the rule was reviewed before any code changed, as this section required:
+
+- **All 30 fell back on the 2% share.** Eleven of them, all in Western Province, also had fewer than 5 cells with cropland. WorldCover maps almost no cropland there (district shares of 0–0.06%), although the province grows rice, cassava, and maize. A 2024 comparison of 11 cropland maps against field reference data in 8 countries, including Zambia (*How accurate are existing land cover maps for agriculture in Sub-Saharan Africa?*, *Scientific Data*, 2024, https://doi.org/10.1038/s41597-024-03306-z), found that WorldCover had the highest average precision, which suggests it tends to under-map cropland.
+- **The other 19 had 21–255 cells with cropland**, mostly in North-Western, Northern, and Luapula Provinces. Their cropland weight was spread over many cells, so the 2% limit was not protecting against the problem it was meant for.
+- **Weighting matters in borderline years.** On 48 sample months (January 1991–2020, February 2006–2020, and December 2023–February 2024), cropland- and area-weighted rainfall differed by a median of 2% in the districts that use cropland weighting, with a year-to-year correlation of 0.996. But in 30 of those 86 districts, at least one of the six driest Januaries changed, and in February 2024 the gap reached 40% (Namwala).
+
+With the rule above, **13 districts fall back**: Kalabo, Limulunga, Lukulu, Mitete, Mongu, Nalolo, Senanga, Sesheke, Shangombo, Sikongo, and Sioma (Western Province), plus Livingstone and Lunga, whose cropland weight sits in about 8 effective cells. No district that used cropland weighting before falls back now.
+
+**Consequence.** Agricultural alerts for these 13 districts use whole-district rainfall. For Western Province this is a limit of the cropland map, not a sign that the province has no farms. If the cropland map, the boundaries, or the limits change, the number of districts falling back will differ from 13: review the list here again before changing the code. A different cropland map (for example Digital Earth Africa's) was considered and not adopted, because the same study found it marks too much land as cropland in Zambia.
 - **Upstream water context:** a separate rainfall series for the upper Zambezi catchment above Lake Kariba (HydroBASINS). This series is shown as context only and is not used in district alerts.
 
 ## 2. Time periods

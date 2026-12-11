@@ -82,6 +82,7 @@ Rainfall deficits are a measure of meteorological drought. Estimating district-l
 - Neighbouring districts and dry years are strongly correlated, so the number of independent test events is much smaller than the number of district-months.
 - If archived CHIRPS Preliminary data are unavailable for past seasons, the backtest uses Final data as a stand-in and its results are an optimistic upper bound.
 - Current-season monitoring uses Preliminary data for the most recent month, which can change when the Final release is published.
+- The cropland map (ESA WorldCover) shows almost no cropland in Western Province, although the province is farmed. Agricultural alerts there, and in Livingstone and Lunga, use whole-district rainfall instead of cropland-weighted rainfall (methodology Section 1).
 
 ## Repository structure
 
@@ -162,7 +163,7 @@ The download sizes are what is transferred. Only the Zambia window of each CHIRP
 | Step | What to look for |
 | --- | --- |
 | `zdw.boundaries` | `116 districts in 10 provinces`. Review any warning about districts with less than 90% of their area inside their province |
-| `zdw.weights` | The line `N of 116 districts fall back to the area-weighted mean`. If N is more than about 10, or a known farming district falls back, review the limits in `docs/methodology.md` Section 1 before changing the code |
+| `zdw.weights` | The line `13 of 116 districts fall back to the area-weighted mean`, listing 11 Western Province districts plus Livingstone and Lunga (see `docs/methodology.md` Section 1, "Fallback review"). A different number means the cropland map, boundaries, or limits changed: review the list before changing the code |
 | `zdw.chirps` | The final line should show `'missing': 0` |
 | `zdw.aggregate` | The row counts below, and no warning about district-periods with rainfall data for less than 95% of their area |
 
