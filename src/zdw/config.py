@@ -60,3 +60,20 @@ FALLBACK_MIN_EFFECTIVE_CELLS = 10.0  # cropland weight in fewer than 10 effectiv
 # Number of districts falling back when the rule was reviewed (December 2026).
 # A different count means an input or a limit changed: review before coding.
 FALLBACK_REVIEWED_COUNT = 13
+
+# --- Indicators (methodology Sections 2-3) -----------------------------------
+INDICATOR_SERIES = "rain_agri_mm"  # agricultural series: cropland-weighted or fallback
+# Operational base period (WMO normal). A window or dekad is in the base period
+# when its calendar year is within these years; a season is in it when both of
+# its years are (1991-92 to 2019-20).
+BASE_FIRST_YEAR = 1991
+BASE_LAST_YEAR = 2020
+RAINY_MONTHS = (10, 11, 12, 1, 2, 3, 4)  # October to April, in season order
+DEFICIT_PERCENTILE = 20.0
+SPI_MAX_ZERO_SHARE = 0.20  # do not report SPI-3 above this share of zero totals
+SPI_MIN_NONZERO = 10  # fewer non-zero base totals than this: no gamma fit
+DEKAD_MIN_MEDIAN_MM = 5.0  # below this, report the dekadal deficit in mm
+ONSET_DEKAD_MM = 25.0  # onset dekad: at least 25 mm ...
+ONSET_FOLLOW_MM = 20.0  # ... and the next two dekads total at least 20 mm
+ONSET_LAST_MONTH = 1  # search candidate dekads up to the end of January
+DRY_PENTAD_MM = 5.0  # a pentad with less than 5 mm is dry

@@ -44,6 +44,8 @@ With the rule above, **13 districts fall back**: Kalabo, Limulunga, Lukulu, Mite
 
 In Sections 3 and 6, "base period" means the operational base period for monitoring and the training seasons of the current fold for the backtest.
 
+**Base-period membership.** A monthly window or a dekad is in the base period when the calendar year of its last month is within the base years (1991–2020 gives 30 values per window). A season is in it when both of its years are (1991–92 to 2019–20, 29 seasons); this applies to the median onset date.
+
 ## 3. Indicators
 
 | Indicator | Definition |
@@ -60,6 +62,19 @@ In Sections 3 and 6, "base period" means the operational base period for monitor
 | Deficit duration | Number of consecutive months with the observed deficit total below the 20th percentile |
 
 Monthly totals alone can hide a mid-season dry spell inside an otherwise normal month, so the dekadal and dry-spell indicators are required, not optional.
+
+### How the indicators are calculated
+
+All indicators use the agricultural rainfall series (Section 1). Monthly indicators are reported for each rainy-season month as known at the **end** of that month.
+
+- **20th percentile (P20):** linear interpolation between the sorted base-period totals. This is NumPy's default and PostgreSQL's `percentile_cont`, so both give the same threshold. A total is **below P20** only if it is strictly less than P20.
+- **Percentile rank:** 100 × (base totals below the value + half the base totals equal to it) ÷ number of base totals.
+- **SPI-3:** the gamma distribution is fitted by maximum likelihood with its location fixed at 0. The probability is kept between 0.000001 and 0.999999, which limits SPI-3 to about ±4.75. SPI-3 is not reported when all base totals are equal or the fit fails, and each case is logged.
+- **Deficit duration:** counted within a season, so it restarts each October.
+- **Onset status at the end of a month:** `confirmed` (the onset dekad and both follow-up dekads are complete), `provisional` (a dekad reached 25 mm but the follow-up dekads are not complete), `not yet`, or `no onset` (no candidate up to the end of January was confirmed). Only a confirmed onset is used for the onset delay and dry spells.
+- **Median onset date:** "no onset" seasons count as later than any onset. If more than half the base seasons had no onset, the district has no typical onset date and its onset delay is not reported.
+- **Onset delay before onset is confirmed:** the days elapsed since the median onset date, or 0 if that date has not passed yet. It is a lower bound: the delay can only grow.
+- **Dry spells:** the longest run of dry pentads between the confirmed onset date and the end of the month, plus the current run (the one still going at the end of the month). Both are in days.
 
 ### Dry spells from pentads
 
@@ -93,6 +108,17 @@ The rule is applied to the agricultural district series: cropland-weighted, or a
 - **Dekadal deficit:** a percentage of a median close to 0 mm is meaningless, so the 5 mm limit in the table switches to an absolute difference in mm.
 
 The 5 mm and 20% limits are working values. Once the indicators are computed, record how many district-windows hit each limit, and review the limits here if many do.
+
+**Limit check (December 2026, 1991–2020 base, data to October 2026).**
+
+| Limit | Count | Assessment |
+| --- | --- | --- |
+| District-months with a zero P20 threshold | 0 | No exclusions needed |
+| District-windows without SPI-3 (more than 20% zeros, or no fit) | 0 | Limit not reached |
+| District-dekads with a median below 5 mm | 426 of 2,436 (17%) | All in the first and last dekads of the season: 1–31 October (248), 1–30 April (176), and 1–10 November (2). These are the dry edges of the season, where a percentage of a few millimetres would be misleading, so the mm difference is the right measure. No change. |
+| District-seasons with no onset | 0 of 5,220 completed (1981–82 to 2025–26) | Every season had an onset by the end of January |
+
+These counts are written to `data/processed/indicator_limits.csv` each time the indicators are computed.
 
 ## 4. Alert date and data versions
 

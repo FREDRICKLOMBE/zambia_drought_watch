@@ -190,6 +190,25 @@ python -m zdw.aggregate pentad
 
 The aggregation steps rebuild each table from all downloaded files, so there is nothing to merge by hand.
 
+### Stage 2: indicators and PostgreSQL
+
+Stage 2 computes the drought indicators of `docs/methodology.md` Section 3 in Python, loads all tables into PostgreSQL, and recomputes the core indicators in SQL as a check.
+
+**Database settings.** In `.env`, set `POSTGRES_USER` and `POSTGRES_PASSWORD` to a PostgreSQL user that may create databases (on Windows, the `postgres` user and the password chosen during installation). Leave `POSTGRES_DB=zambia_drought_watch`: `init` creates the database if it does not exist.
+
+| # | Command | What it does | Output |
+| --- | --- | --- | --- |
+| 1 | `python -m zdw.indicators` | Computes the monthly indicators, the dekadal deficit, and season onset, with the 1991–2020 base period. Logs how often each working limit was hit | `processed/indicators_monthly.csv`, `processed/indicators_dekad.csv`, `processed/onset_seasons.csv`, `processed/indicator_limits.csv` |
+| 2 | `python -m zdw.db init` | Creates the database (if needed), the `zdw` schema, tables (`sql/schema.sql`), and SQL views (`sql/indicators.sql`). Safe to re-run | database `zambia_drought_watch` |
+| 3 | `python -m zdw.db load` | Replaces every table's contents with the CSVs in `data/processed/`, in one transaction | 7 tables |
+| 4 | `python -m zdw.db check` | Compares the SQL views (rolling totals, P20 thresholds, percentile ranks, deficit duration) with the Python results for every district-month | `SQL and Python indicators agree` |
+
+Expected row counts with data to October 2026: `indicators_monthly` 37,120 (116 districts × 320 rainy-season months), `indicators_dekad` 111,360, `onset_seasons` 5,336, and the rainfall tables as in Stage 1.
+
+**Using the database.** `sql/queries.sql` has example analyses: districts below P20 in the latest month, the 2023–24 season by province, the longest deficit runs, how February 2024 ranks, and onset dates. Run them in pgAdmin or `psql`. The view `zdw.v_district_month` joins the indicators with district names and is the easiest table to connect from Tableau.
+
+After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps.
+
 ### Getting code updates
 
 ```
