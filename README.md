@@ -209,6 +209,27 @@ Expected row counts with data to October 2026: `indicators_monthly` 37,120 (116 
 
 After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps.
 
+### Stage 3: backtest and 2023–24 replay
+
+Stage 3 tests whether a one-month-ahead risk flag could have warned earlier (`docs/methodology.md` Sections 4–6 and 9). It needs the Stage 1 tables only.
+
+| # | Command | What it does | Output |
+| --- | --- | --- | --- |
+| 1 | `python -m zdw.backtest` | For each test season from 2001–02 to 2025–26: recomputes every indicator from the earlier seasons only, trains the classifier, chooses its cut-off on the last 5 training seasons, and predicts the season with the model, persistence, and climatology. Then evaluates everything and replays 2023–24. About 3–10 minutes | `processed/backtest_predictions.csv`, `backtest_folds.csv`, `backtest_metrics.csv`, `backtest_reliability.csv`, `replay_2023_24.csv`, `replay_lead_times.csv`, `backtest_summary.md` |
+| 2 | `python -m zdw.db init` then `python -m zdw.db load` | Adds the new columns and tables, and loads the backtest and replay | tables `zdw.backtest_predictions`, `zdw.replay_2023_24`; view `zdw.v_replay_2023_24` |
+
+`python -m zdw.evaluate` re-runs only the evaluation and replay from an existing `backtest_predictions.csv`.
+
+Read `data/processed/backtest_summary.md` first: it states whether the model beats the baselines and how far ahead of the national declaration each alert level came. The results of the first run are in `docs/results/stage3_backtest.md`.
+
+**Preliminary data (optional).** Results are an optimistic upper bound because Final data stands in for Preliminary (Section 4). To use the archived Preliminary pentads for the 2025–26 season:
+
+```
+python -m zdw.chirps prelim-pentad --start 2025-09 --end 2026-03
+python -m zdw.aggregate prelim-pentad
+python -m zdw.backtest
+```
+
 ### Getting code updates
 
 ```

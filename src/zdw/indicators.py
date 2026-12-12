@@ -3,9 +3,10 @@
 All indicators use the agricultural series (config.INDICATOR_SERIES): cropland-
 weighted rainfall, or area-weighted where the cropland fallback applies.
 
-Every function that needs a base period takes it as `base_years`, so the
-backtest (Stage 3) can recompute thresholds from each fold's training seasons
-only. The command below uses the operational base period, 1991-2020.
+Every function that needs a base period takes it as `base_years`: a Base, or
+a (first, last) tuple of calendar years. The command below uses the operational
+base period, 1991-2020 by calendar year. The backtest (Stage 3) passes
+Base(first, last, by="season") so thresholds come from its training seasons only.
 
 Outputs (data/processed/):
   indicators_monthly.csv  one row per district and rainy-season month (Oct-Apr),
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import calendar
 import logging
+from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
@@ -32,8 +34,46 @@ from . import config
 
 log = logging.getLogger(__name__)
 
-BASE = (config.BASE_FIRST_YEAR, config.BASE_LAST_YEAR)
 RAINY = set(config.RAINY_MONTHS)
+
+
+@dataclass(frozen=True)
+class Base:
+    """A base period (methodology Section 2).
+
+    by="year":   a month is in it when its calendar year is in [first, last];
+                 a season when both its years are (operational: 1991-2020).
+    by="season": a month or season is in it when its season start year is in
+                 [first, last] (backtest folds: the training seasons).
+    """
+
+    first: int
+    last: int
+    by: str = "year"
+
+    def months(self, year, month) -> np.ndarray:
+        year, month = np.asarray(year), np.asarray(month)
+        key = season_of(year, month) if self.by == "season" else year
+        return (key >= self.first) & (key <= self.last)
+
+    def seasons(self, season) -> np.ndarray:
+        season = np.asarray(season)
+        if self.by == "season":
+            return (season >= self.first) & (season <= self.last)
+        return (season >= self.first) & (season + 1 <= self.last)
+
+    @property
+    def label(self) -> str:
+        if self.by == "season":
+            return f"seasons {season_label(self.first)} to {season_label(self.last)}"
+        return f"{self.first}-{self.last}"
+
+
+def as_base(b) -> Base:
+    return b if isinstance(b, Base) else Base(int(b[0]), int(b[1]))
+
+
+BASE = Base(config.BASE_FIRST_YEAR, config.BASE_LAST_YEAR)
 
 
 # --- periods and seasons ------------------------------------------------------
@@ -75,6 +115,7 @@ def pentad_bounds(y: int, m: int, k: int) -> tuple[date, date]:
 
 
 def in_base(years, base_years) -> np.ndarray:
+    """Calendar-year membership (kept for callers passing plain years)."""
     years = np.asarray(years)
     return (years >= base_years[0]) & (years <= base_years[1])
 
@@ -151,8 +192,9 @@ def spi(base: np.ndarray, x: np.ndarray, max_zero_share: float = config.SPI_MAX_
 def monthly_indicators(monthly: pd.DataFrame, base_years=BASE,
                        value: str = config.INDICATOR_SERIES) -> tuple[pd.DataFrame, dict]:
     """Observed totals with P20 threshold, percentile rank, SPI-3 and deficit duration."""
+    base_years = as_base(base_years)
     obs = observed_totals(monthly, value)
-    obs["base"] = in_base(obs["year"], base_years)
+    obs["base"] = base_years.months(obs["year"], obs["month"])
     pieces, limits = [], {"zero_threshold_district_months": 0, "spi_not_reported": 0}
     for (_, month), g in obs.groupby(["district_id", "month"], sort=False):
         g = g.copy()
@@ -160,6 +202,8 @@ def monthly_indicators(monthly: pd.DataFrame, base_years=BASE,
         x = g["obs_total_mm"].to_numpy(dtype=float)
         p20 = float(np.percentile(base, config.DEFICIT_PERCENTILE)) if len(base) else np.nan
         g["p20_mm"] = p20
+        g["p10_mm"] = float(np.percentile(base, 10)) if len(base) else np.nan
+        g["below_p10"] = (x < g["p10_mm"].iat[0]) & ~np.isnan(x)
         g["n_base"] = len(base)
         g["zero_threshold"] = bool(p20 == 0)
         limits["zero_threshold_district_months"] += int(p20 == 0)
@@ -198,7 +242,7 @@ def dekad_indicators(dekads: pd.DataFrame, base_years=BASE,
                      min_median: float = config.DEKAD_MIN_MEDIAN_MM) -> tuple[pd.DataFrame, dict]:
     d = split_period(dekads[["district_id", "period", value]], 3)
     d = d[d["month"].isin(RAINY)].rename(columns={value: "rain_mm"})
-    base = d[in_base(d["year"], base_years)]
+    base = d[as_base(base_years).months(d["year"], d["month"])]
     med = base.groupby(["district_id", "month", "k"])["rain_mm"].median().rename("median_mm")
     d = d.join(med, on=["district_id", "month", "k"])
     d["low_climatology"] = d["median_mm"] < min_median
@@ -299,7 +343,7 @@ def median_onset(onsets: pd.DataFrame, base_years=BASE) -> pd.Series:
     A season is in the base period when both its years are (e.g. 1991-92 to
     2019-20 for 1991-2020). NaN if more than half the base seasons had no onset.
     """
-    b = onsets[(onsets["season"] >= base_years[0]) & (onsets["season"] + 1 <= base_years[1])
+    b = onsets[as_base(base_years).seasons(onsets["season"])
                & onsets["status"].isin(["confirmed", "no onset"])]
     doy = np.where(b["status"] == "confirmed", b["onset_doy"], np.inf)
     med = pd.Series(doy, index=b["district_id"]).groupby(level=0).median()
@@ -330,7 +374,7 @@ def add_onset_and_dry_spells(mi: pd.DataFrame, dekads: pd.DataFrame, pentads: pd
     p = split_period(pentads[["district_id", "period", value]], 3)
     dseries = {k: as_dict(g, value) for k, g in d.groupby("district_id")}
     pseries = {k: as_dict(g, value) for k, g in p.groupby("district_id")}
-    status, onset_dates, delay, longest, current = [], [], [], [], []
+    status, onset_dates, delay, longest, current, decfeb = [], [], [], [], [], []
     cache = {}
     for did, season, y, m in zip(mi["district_id"], mi["season"], mi["year"], mi["month"]):
         asof = month_end(int(y), int(m))
@@ -347,7 +391,7 @@ def add_onset_and_dry_spells(mi: pd.DataFrame, dekads: pd.DataFrame, pentads: pd
             dl = max(0.0, (asof - oct1).days - med) if not np.isnan(med) else np.nan
         else:
             dl = np.nan
-        lo = cu = np.nan
+        lo = cu = df = np.nan
         if st == "confirmed" and did in pseries:
             ps = []
             for yy, mm in [(int(season), 10), (int(season), 11), (int(season), 12),
@@ -358,17 +402,23 @@ def add_onset_and_dry_spells(mi: pd.DataFrame, dekads: pd.DataFrame, pentads: pd
                     if s >= od and e <= asof:
                         ps.append((s, e, float(pseries[did].get((yy, mm, k), np.nan))))
             lo, cu = dry_spells(ps)
+            # Warning level (Section 7): longest spell within December-February
+            dec1 = date(int(season), 12, 1)
+            df_ps = [t for t in ps if t[0] >= dec1 and t[0].month in (12, 1, 2)]
+            df = dry_spells(df_ps)[0] if df_ps else (np.nan if asof < dec1 else 0.0)
         status.append(st)
         onset_dates.append(od if st == "confirmed" else None)
         delay.append(dl)
         longest.append(lo)
         current.append(cu)
+        decfeb.append(df)
     mi = mi.copy()
     mi["onset_status"] = status
     mi["onset_date"] = onset_dates
     mi["onset_delay_days"] = delay
     mi["dry_spell_days"] = longest
     mi["current_dry_run_days"] = current
+    mi["dry_spell_decfeb_days"] = decfeb
     return mi
 
 
@@ -376,13 +426,14 @@ def add_onset_and_dry_spells(mi: pd.DataFrame, dekads: pd.DataFrame, pentads: pd
 
 def build(monthly: pd.DataFrame, dekads: pd.DataFrame, pentads: pd.DataFrame,
           base_years=BASE) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    base_years = as_base(base_years)
     mi, limits = monthly_indicators(monthly, base_years)
     di, dlim = dekad_indicators(dekads, base_years)
     onsets = onset_table(dekads, base_years=base_years)
     mi = add_onset_and_dry_spells(mi, dekads, pentads, onsets.drop_duplicates("district_id")
                                   .set_index("district_id")["median_onset_doy"])
     mi["season_label"] = mi["season"].map(season_label)
-    mi["base_period"] = f"{base_years[0]}-{base_years[1]}"
+    mi["base_period"] = base_years.label
     limits.update(dlim)
     limits["no_onset_seasons"] = int((onsets["status"] == "no onset").sum())
     limits["districts_without_typical_onset"] = int(
@@ -393,7 +444,8 @@ def build(monthly: pd.DataFrame, dekads: pd.DataFrame, pentads: pd.DataFrame,
 MONTHLY_COLS = ["district_id", "period", "season_label", "year", "month", "monthly_mm", "window",
                 "obs_total_mm", "p20_mm", "n_base", "percentile_rank", "below_p20", "zero_threshold",
                 "spi3", "deficit_duration_months", "onset_status", "onset_date", "onset_delay_days",
-                "dry_spell_days", "current_dry_run_days", "base_period"]
+                "dry_spell_days", "current_dry_run_days", "base_period",
+                "p10_mm", "below_p10", "dry_spell_decfeb_days"]
 ONSET_COLS = ["district_id", "season_label", "status", "onset_date", "confirmed_date", "onset_doy",
               "median_onset_doy", "onset_delay_days"]
 
