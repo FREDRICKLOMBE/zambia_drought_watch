@@ -50,6 +50,15 @@ FEATURES = [
 ]
 MISSING_FLAGS = ["obs_total_mm", "percentile_rank", "spi3", "dekad3_diff_mm",
                  "onset_delay_days", "dry_spell_days"]
+# Optional extension (Section 5): the same model with district location, and with
+# location plus Niño 3.4. Comparing "enso" with "location" isolates what ENSO adds.
+LOCATION_FEATURES = ["district_lat", "district_lon"]
+ENSO_FEATURES = ["nino34_anom_lag2", "nino34_anom_3mo", "nino34_change_2mo"]
+VARIANTS = {
+    "rainfall": FEATURES,
+    "location": FEATURES + LOCATION_FEATURES,
+    "enso": FEATURES + LOCATION_FEATURES + ENSO_FEATURES,
+}
 MODEL_PARAMS = dict(learning_rate=0.05, max_iter=300, max_leaf_nodes=15, min_samples_leaf=40,
                     l2_regularization=1.0, random_state=config.RANDOM_SEED)
 
@@ -172,8 +181,57 @@ def features(targets: pd.DataFrame, wide: pd.DataFrame, mi: pd.DataFrame, di: pd
     return t
 
 
-def model_matrix(t: pd.DataFrame) -> np.ndarray:
-    return t[FEATURES + [f + "_missing" for f in MISSING_FLAGS]].to_numpy(dtype=float)
+def model_matrix(t: pd.DataFrame, feats: list[str] | None = None) -> np.ndarray:
+    feats = FEATURES if feats is None else feats
+    return t[feats + [f + "_missing" for f in MISSING_FLAGS]].to_numpy(dtype=float)
+
+
+# --- extension features -----------------------------------------------------------
+
+def district_locations(weights: pd.DataFrame) -> pd.DataFrame:
+    """Area-weighted centre of each district from its cell weights (lat, lon in degrees)."""
+    from .grid import Grid
+    g = Grid.from_bbox()
+    w = weights.assign(lat=g.north - (weights["row"] + 0.5) * g.res,
+                       lon=g.west + (weights["col"] + 0.5) * g.res)
+    a = w.groupby("district_id").apply(
+        lambda t: pd.Series({"district_lat": np.average(t["lat"], weights=t["area_weight"]),
+                             "district_lon": np.average(t["lon"], weights=t["area_weight"])}),
+        include_groups=False)
+    return a
+
+
+def enso_anomalies(nino: pd.DataFrame, S: int, n_seasons: int = config.ENSO_CLIM_SEASONS) -> pd.Series:
+    """Niño 3.4 anomaly for every month, against a climatology from seasons S-n to S-1.
+
+    Seasons run October to September here, so the climatology never uses a month
+    from the test season S or later.
+    """
+    n = nino.copy()
+    n["season"] = ind.season_of(n["year"], n["month"])
+    clim = n[(n["season"] >= S - n_seasons) & (n["season"] <= S - 1)].groupby("month")["nino34_c"].mean()
+    anom = n["nino34_c"] - n["month"].map(clim)
+    return pd.Series(anom.to_numpy(), index=pd.MultiIndex.from_arrays([n["year"], n["month"]]))
+
+
+def add_extensions(t: pd.DataFrame, locations: pd.DataFrame | None, anom: pd.Series | None) -> pd.DataFrame:
+    """Location and ENSO features. ENSO uses months T-2 to T-4 only (config.ENSO_LAG_MONTHS)."""
+    t = t.copy()
+    if locations is not None:
+        t = t.join(locations, on="district_id")
+    if anom is not None:
+        target = pd.to_datetime(dict(year=t["year"], month=t["month"], day=1))
+
+        def at(lag):
+            d = target - pd.DateOffset(months=lag)
+            return anom.reindex(pd.MultiIndex.from_arrays([d.dt.year, d.dt.month])).to_numpy()
+
+        lag = config.ENSO_LAG_MONTHS
+        a2, a3, a4 = at(lag), at(lag + 1), at(lag + 2)
+        t["nino34_anom_lag2"] = a2
+        t["nino34_anom_3mo"] = np.nanmean(np.vstack([a2, a3, a4]), axis=0)
+        t["nino34_change_2mo"] = a2 - a4
+    return t
 
 
 def label(t: pd.DataFrame, wide: pd.DataFrame) -> pd.DataFrame:
@@ -227,6 +285,14 @@ def fold_tables(monthly, dekads, pentads, base: ind.Base):
 
 
 def run_fold(S: int, monthly, dekads, pentads, prelim=None) -> tuple[pd.DataFrame, dict]:
+    """The core rainfall-only model for one test season."""
+    tests, infos = run_fold_variants(S, monthly, dekads, pentads, prelim, ("rainfall",))
+    return tests["rainfall"], infos["rainfall"]
+
+
+def run_fold_variants(S: int, monthly, dekads, pentads, prelim=None, variants=("rainfall",),
+                      locations=None, nino=None) -> tuple[dict, dict]:
+    """Every requested model variant for one test season, sharing the fold's features."""
     base = ind.Base(config.FIRST_TRAIN_SEASON, S - 1, by="season")
     mi, di, wide, thr = fold_tables(monthly, dekads, pentads, base)
     districts = sorted(monthly["district_id"].unique())
@@ -252,18 +318,28 @@ def run_fold(S: int, monthly, dekads, pentads, prelim=None) -> tuple[pd.DataFram
             keep = ~((rows["season"] == S) & rows["month"].isin(pd.concat(parts)["month"].unique()))
             rows = pd.concat([rows[keep]] + parts, ignore_index=True)
 
+    rows = add_extensions(rows, locations if any(v != "rainfall" for v in variants) else None,
+                          enso_anomalies(nino, S) if "enso" in variants else None)
+    tests, infos = {}, {}
+    for v in variants:
+        tests[v], infos[v] = fit_predict(S, rows, VARIANTS[v], v)
+    return tests, infos
+
+
+def fit_predict(S: int, rows: pd.DataFrame, feats: list[str], variant: str) -> tuple[pd.DataFrame, dict]:
     train = rows[(rows["season"] < S) & rows["label"].notna()]
     test = rows[(rows["season"] == S)].copy()
 
     # 1-3: cut-off from the last VALIDATION_SEASONS training seasons
     v0 = S - config.VALIDATION_SEASONS
     inner, val = train[train["season"] < v0], train[train["season"] >= v0]
-    m_inner = make_model().fit(model_matrix(inner), inner["label"].to_numpy())
-    cut, val_f1 = choose_cutoff(val["label"].to_numpy(), m_inner.predict_proba(model_matrix(val))[:, 1])
-    model = make_model().fit(model_matrix(train), train["label"].to_numpy())
+    m_inner = make_model().fit(model_matrix(inner, feats), inner["label"].to_numpy())
+    cut, val_f1 = choose_cutoff(val["label"].to_numpy(),
+                                m_inner.predict_proba(model_matrix(val, feats))[:, 1])
+    model = make_model().fit(model_matrix(train, feats), train["label"].to_numpy())
 
     # 4: predictions and baselines
-    test["prob_model"] = model.predict_proba(model_matrix(test))[:, 1]
+    test["prob_model"] = model.predict_proba(model_matrix(test, feats))[:, 1]
     test["cutoff"] = cut
     test["flag_model"] = test["prob_model"] >= cut
     test["prob_climatology"] = test["clim_prob"]
@@ -273,10 +349,11 @@ def run_fold(S: int, monthly, dekads, pentads, prelim=None) -> tuple[pd.DataFram
         (test["p20_m1_single_mm"] > 0)
     test["fold"] = S
     test["issue_date"] = [date(y, m, config.ALERT_ISSUE_DAY) for y, m in zip(test["year"], test["month"])]
-    info = {"fold": S, "season": ind.season_label(S), "n_train": len(train), "n_test": int(test["label"].notna().sum()),
+    info = {"variant": variant, "fold": S, "season": ind.season_label(S), "n_train": len(train), "n_test": int(test["label"].notna().sum()),
             "train_event_rate": float(train["label"].mean()), "cutoff": cut, "validation_f1": val_f1,
             "data_version": ", ".join(sorted(test["data_version"].unique()))}
-    log.info("fold %s: train %d rows, cut-off %.2f (validation F1 %.3f)", info["season"], len(train), cut, val_f1)
+    log.info("fold %s [%s]: train %d rows, cut-off %.2f (validation F1 %.3f)",
+             info["season"], variant, len(train), cut, val_f1)
     return test, info
 
 
@@ -287,18 +364,47 @@ PRED_COLS = ["fold", "district_id", "season", "year", "month", "issue_date", "da
 
 def run(monthly, dekads, pentads, prelim=None, first=config.FIRST_TEST_SEASON,
         last=config.LAST_TEST_SEASON) -> tuple[pd.DataFrame, pd.DataFrame]:
-    preds, folds = [], []
+    """The core rainfall-only backtest."""
+    out = run_variants(monthly, dekads, pentads, prelim, ("rainfall",), first=first, last=last)
+    return out["rainfall"]
+
+
+def run_variants(monthly, dekads, pentads, prelim=None, variants=("rainfall",), locations=None,
+                 nino=None, first=config.FIRST_TEST_SEASON,
+                 last=config.LAST_TEST_SEASON) -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
+    preds = {v: [] for v in variants}
+    folds = {v: [] for v in variants}
     for S in range(first, last + 1):
-        test, info = run_fold(S, monthly, dekads, pentads, prelim)
-        preds.append(test)
-        folds.append(info)
-    p = pd.concat(preds, ignore_index=True)
-    p["season"] = p["season"].map(ind.season_label)
-    return p[PRED_COLS], pd.DataFrame(folds)
+        tests, infos = run_fold_variants(S, monthly, dekads, pentads, prelim, variants, locations, nino)
+        for v in variants:
+            preds[v].append(tests[v])
+            folds[v].append(infos[v])
+    out = {}
+    for v in variants:
+        p = pd.concat(preds[v], ignore_index=True)
+        p["season"] = p["season"].map(ind.season_label)
+        out[v] = (p[PRED_COLS], pd.DataFrame(folds[v]))
+    return out
 
 
-def main() -> None:
+def suffix(variant: str) -> str:
+    """File-name suffix: the core model keeps the original names."""
+    return "" if variant == "rainfall" else f"_{variant}"
+
+
+def main(argv=None) -> None:
+    import argparse
+
     from . import evaluate
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--models", default="rainfall",
+                    help="comma-separated variants: rainfall (core), location, enso. "
+                         "Example: --models rainfall,location,enso")
+    a = ap.parse_args(argv)
+    variants = tuple(dict.fromkeys(x.strip() for x in a.models.split(",") if x.strip()))
+    unknown = set(variants) - set(VARIANTS)
+    if unknown:
+        raise SystemExit(f"unknown model variant(s): {', '.join(sorted(unknown))}")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     P = config.PROCESSED
     monthly = pd.read_csv(P / "district_monthly.csv")
@@ -308,11 +414,20 @@ def main() -> None:
     prelim = pd.read_csv(prelim_path) if prelim_path.exists() else None
     if prelim is None:
         log.info("no %s: Final data stands in for Preliminary everywhere", prelim_path.name)
-    preds, folds = run(monthly, dekads, pentads, prelim)
-    preds.to_csv(P / "backtest_predictions.csv", index=False, float_format="%.5f")
-    folds.to_csv(P / "backtest_folds.csv", index=False, float_format="%.4f")
-    log.info("wrote backtest_predictions.csv (%d rows) and backtest_folds.csv", len(preds))
-    evaluate.main_from(preds, monthly, dekads, pentads)
+    locations = nino = None
+    if any(v != "rainfall" for v in variants):
+        locations = district_locations(pd.read_csv(P / "district_cell_weights.csv"))
+    if "enso" in variants:
+        path = P / "nino34_monthly.csv"
+        if not path.exists():
+            raise SystemExit(f"no {path.name}: run `python -m zdw.enso` first")
+        nino = pd.read_csv(path)
+    out = run_variants(monthly, dekads, pentads, prelim, variants, locations, nino)
+    for v, (preds, folds) in out.items():
+        preds.to_csv(P / f"backtest_predictions{suffix(v)}.csv", index=False, float_format="%.5f")
+        folds.to_csv(P / f"backtest_folds{suffix(v)}.csv", index=False, float_format="%.4f")
+        log.info("wrote backtest_predictions%s.csv (%d rows)", suffix(v), len(preds))
+    evaluate.main_variants({v: p for v, (p, _) in out.items()}, monthly, dekads, pentads)
 
 
 if __name__ == "__main__":

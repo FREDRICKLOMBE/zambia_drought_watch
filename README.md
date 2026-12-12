@@ -221,6 +221,15 @@ Stage 3 tests whether a one-month-ahead risk flag could have warned earlier (`do
 
 `python -m zdw.evaluate` re-runs only the evaluation and replay from an existing `backtest_predictions.csv`.
 
+**Niño 3.4 extension (optional).** Download the index, then run the core model with two variants: one adding district location, and one adding location and Niño 3.4. About twice as long as the core run.
+
+```
+python -m zdw.enso
+python -m zdw.backtest --models rainfall,location,enso
+```
+
+Outputs: `processed/nino34_monthly.csv`, `backtest_predictions_<variant>.csv`, `backtest_metrics_<variant>.csv`, `replay_2023_24_<variant>.csv`, and `backtest_model_comparison.md`, which compares all three. The results of the first run are in `docs/results/stage3b_enso.md`.
+
 Read `data/processed/backtest_summary.md` first: it states whether the model beats the baselines and how far ahead of the national declaration each alert level came. The results of the first run are in `docs/results/stage3_backtest.md`.
 
 **Preliminary data (optional).** Results are an optimistic upper bound because Final data stands in for Preliminary (Section 4). To use the archived Preliminary pentads for the 2025–26 season:

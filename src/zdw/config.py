@@ -89,3 +89,13 @@ ALERT_ISSUE_DAY = 3  # alert for month T is issued on the 3rd of T
 NATIONAL_DECLARATION = "2024-02-29"  # national drought emergency (FAO case study)
 BOOTSTRAP_REPS = 2000
 RANDOM_SEED = 20241
+
+# --- Niño 3.4 extension (methodology Section 5) -------------------------------
+# NOAA CPC monthly Niño 3.4 sea surface temperature (ERSSTv6), the monthly input
+# to the Oceanic Niño Index. Only the TOTAL column (deg C) is used; anomalies are
+# computed inside each backtest fold from training seasons only.
+NINO34_URL = "https://www.cpc.ncep.noaa.gov/data/indices/detrend.nino34.ascii.txt"
+# The alert for month T is issued on the 3rd of T. CPC publishes a month's
+# value early in the following month, so T-1 may not be out yet: use T-2.
+ENSO_LAG_MONTHS = 2
+ENSO_CLIM_SEASONS = 30  # anomaly base: the latest 30 training seasons (or all, if fewer)
