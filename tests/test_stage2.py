@@ -260,3 +260,13 @@ def test_db_compare_flags_real_differences_only():
     assert r["observed total differs"] == 0  # 0.0004 mm is within tolerance
     assert r["below-P20 flag differs"] == 0  # row 2 sits on the threshold
     assert r["deficit duration differs"] == 1  # row 3 is a real difference
+
+
+def test_db_load_explains_stale_indicator_file(tmp_path, monkeypatch):
+    from zdw import config, db
+    monkeypatch.setattr(config, "PROCESSED", tmp_path)
+    # an indicators file from before Stage 3: no p10_mm, below_p10, dry_spell_decfeb_days
+    pd.DataFrame({"district_id": ["A"], "period": ["2000-01"], "p20_mm": [1.0]}).to_csv(
+        tmp_path / "indicators_monthly.csv", index=False)
+    with pytest.raises(SystemExit, match="run `python -m zdw.indicators`"):
+        db.tables()

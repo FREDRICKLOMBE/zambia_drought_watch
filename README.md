@@ -216,7 +216,8 @@ Stage 3 tests whether a one-month-ahead risk flag could have warned earlier (`do
 | # | Command | What it does | Output |
 | --- | --- | --- | --- |
 | 1 | `python -m zdw.backtest` | For each test season from 2001–02 to 2025–26: recomputes every indicator from the earlier seasons only, trains the classifier, chooses its cut-off on the last 5 training seasons, and predicts the season with the model, persistence, and climatology. Then evaluates everything and replays 2023–24. About 3–10 minutes | `processed/backtest_predictions.csv`, `backtest_folds.csv`, `backtest_metrics.csv`, `backtest_reliability.csv`, `replay_2023_24.csv`, `replay_lead_times.csv`, `backtest_summary.md` |
-| 2 | `python -m zdw.db init` then `python -m zdw.db load` | Adds the new columns and tables, and loads the backtest and replay | tables `zdw.backtest_predictions`, `zdw.replay_2023_24`; view `zdw.v_replay_2023_24` |
+| 2 | `python -m zdw.indicators` | Re-creates the indicators with the columns Stage 3 added (P10 threshold, December–February dry spell). Needed once if you ran Stage 2 before Stage 3 | `processed/indicators_monthly.csv` |
+| 3 | `python -m zdw.db init` then `python -m zdw.db load` | Adds the new columns and tables, and loads the indicators, backtest, and replay | tables `zdw.backtest_predictions`, `zdw.replay_2023_24`; view `zdw.v_replay_2023_24` |
 
 `python -m zdw.evaluate` re-runs only the evaluation and replay from an existing `backtest_predictions.csv`.
 

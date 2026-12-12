@@ -92,6 +92,12 @@ def _dates(df: pd.DataFrame, parts: int, step: int, last: int) -> pd.DataFrame:
 
 def tables() -> dict[str, pd.DataFrame]:
     P = config.PROCESSED
+    # fail fast if the indicators were made before Stage 3 added columns
+    cols = pd.read_csv(P / "indicators_monthly.csv", nrows=0).columns
+    stale = [c for c in ("p10_mm", "below_p10", "dry_spell_decfeb_days") if c not in cols]
+    if stale:
+        raise SystemExit(f"indicators_monthly.csv was made by older code (missing {', '.join(stale)}): "
+                         "run `python -m zdw.indicators`, then `python -m zdw.db init` and load again")
     summary = pd.read_csv(P / "district_cropland_summary.csv")
     import geopandas as gpd
     districts = pd.DataFrame(gpd.read_file(P / "districts.geojson").drop(columns="geometry"))
