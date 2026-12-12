@@ -117,18 +117,36 @@ def tables() -> dict[str, pd.DataFrame]:
         "district_id", "month_start", "season", "window_type", "monthly_mm", "obs_total_mm",
         "p20_mm", "n_base", "percentile_rank", "below_p20", "zero_threshold", "spi3",
         "deficit_duration_months", "onset_status", "onset_date", "onset_delay_days",
-        "dry_spell_days", "current_dry_run_days", "base_period"]]
+        "dry_spell_days", "current_dry_run_days", "base_period",
+        "p10_mm", "below_p10", "dry_spell_decfeb_days"]]
     di = _dates(pd.read_csv(P / "indicators_dekad.csv"), 3, 10, 3)
     out["indicators_dekad"] = di[["district_id", "start_date", "season", "rain_mm", "median_mm",
                                   "pct_of_median", "diff_from_median_mm", "low_climatology"]]
     on = pd.read_csv(P / "onset_seasons.csv").rename(columns={"season_label": "season"})
     out["onset_seasons"] = on[["district_id", "season", "status", "onset_date", "confirmed_date",
                                "onset_doy", "median_onset_doy", "onset_delay_days"]]
+    # Stage 3 outputs, if the backtest has been run
+    if (P / "backtest_predictions.csv").exists():
+        b = pd.read_csv(P / "backtest_predictions.csv")
+        b["target_month_start"] = pd.to_datetime(dict(year=b["year"], month=b["month"], day=1)).dt.date
+        b["label"] = b["label"].map({1.0: True, 0.0: False})
+        out["backtest_predictions"] = b[[
+            "fold", "district_id", "season", "target_month_start", "issue_date", "data_version",
+            "target_mm", "p20_target_mm", "label", "prob_model", "cutoff", "flag_model",
+            "prob_climatology", "flag_persistence"]]
+    if (P / "replay_2023_24.csv").exists():
+        r = pd.read_csv(P / "replay_2023_24.csv")
+        r["target_month_start"] = pd.to_datetime(dict(year=r["year"], month=r["month"], day=1)).dt.date
+        out["replay_2023_24"] = r[[
+            "district_id", "target_month_start", "issue_date", "level", "triggers", "obs_total_mm",
+            "p20_mm", "p10_mm", "deficit_duration_months", "dry_spell_decfeb_days", "prob_model",
+            "flag_model"]]
     return out
 
 
 LOAD_ORDER = ["districts", "rainfall_monthly", "rainfall_dekad", "rainfall_pentad",
-              "indicators_monthly", "indicators_dekad", "onset_seasons"]
+              "indicators_monthly", "indicators_dekad", "onset_seasons",
+              "backtest_predictions", "replay_2023_24"]
 
 
 def load() -> None:
@@ -136,6 +154,9 @@ def load() -> None:
     with connect() as conn, conn.cursor() as cur:
         cur.execute("TRUNCATE " + ", ".join(f"zdw.{t}" for t in LOAD_ORDER))
         for t in LOAD_ORDER:
+            if t not in data:
+                log.info("skipped zdw.%s: no file yet", t)
+                continue
             df = data[t]
             buf = io.StringIO()
             df.to_csv(buf, index=False, header=False, na_rep="")

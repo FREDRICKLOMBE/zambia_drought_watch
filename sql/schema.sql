@@ -103,3 +103,44 @@ CREATE TABLE IF NOT EXISTS zdw.onset_seasons (
     onset_delay_days  double precision,
     PRIMARY KEY (district_id, season)
 );
+
+-- Added in Stage 3 (alert levels, methodology Section 7). ADD COLUMN IF NOT
+-- EXISTS updates databases created before these columns existed.
+ALTER TABLE zdw.indicators_monthly ADD COLUMN IF NOT EXISTS p10_mm double precision;
+ALTER TABLE zdw.indicators_monthly ADD COLUMN IF NOT EXISTS below_p10 boolean;
+ALTER TABLE zdw.indicators_monthly ADD COLUMN IF NOT EXISTS dry_spell_decfeb_days double precision;
+
+-- Stage 3: backtest predictions and the 2023-24 replay (python -m zdw.backtest).
+CREATE TABLE IF NOT EXISTS zdw.backtest_predictions (
+    fold               integer NOT NULL,
+    district_id        text NOT NULL REFERENCES zdw.districts,
+    season             text NOT NULL,
+    target_month_start date NOT NULL,
+    issue_date         date NOT NULL,
+    data_version       text NOT NULL,
+    target_mm          double precision,
+    p20_target_mm      double precision,
+    label              boolean,           -- NULL where the target is excluded
+    prob_model         double precision,
+    cutoff             double precision,
+    flag_model         boolean NOT NULL,
+    prob_climatology   double precision,
+    flag_persistence   boolean NOT NULL,
+    PRIMARY KEY (district_id, target_month_start)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.replay_2023_24 (
+    district_id              text NOT NULL REFERENCES zdw.districts,
+    target_month_start       date NOT NULL,
+    issue_date               date NOT NULL,
+    level                    text NOT NULL,   -- None, Watch, Warning, Alert
+    triggers                 text,
+    obs_total_mm             double precision,
+    p20_mm                   double precision,
+    p10_mm                   double precision,
+    deficit_duration_months  double precision,
+    dry_spell_decfeb_days    double precision,
+    prob_model               double precision,
+    flag_model               boolean NOT NULL,
+    PRIMARY KEY (district_id, target_month_start)
+);

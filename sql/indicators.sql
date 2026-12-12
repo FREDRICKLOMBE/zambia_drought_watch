@@ -132,3 +132,10 @@ SELECT
     i.*
 FROM zdw.indicators_monthly i
 JOIN zdw.districts d USING (district_id);
+
+
+-- 2023-24 replay with district names, for Tableau.
+CREATE OR REPLACE VIEW zdw.v_replay_2023_24 AS
+SELECT d.district_name, d.province, r.*
+FROM zdw.replay_2023_24 r
+JOIN zdw.districts d USING (district_id);

@@ -77,3 +77,15 @@ ONSET_DEKAD_MM = 25.0  # onset dekad: at least 25 mm ...
 ONSET_FOLLOW_MM = 20.0  # ... and the next two dekads total at least 20 mm
 ONSET_LAST_MONTH = 1  # search candidate dekads up to the end of January
 DRY_PENTAD_MM = 5.0  # a pentad with less than 5 mm is dry
+
+# --- Backtest (methodology Sections 4-6, 9) -----------------------------------
+FIRST_TRAIN_SEASON = 1981  # 1981-82
+FIRST_TEST_SEASON = 2001  # 2001-02; 20 training seasons before it
+LAST_TEST_SEASON = 2025  # 2025-26
+VALIDATION_SEASONS = 5  # last training seasons used to choose the cut-off
+EARLY_FOLDS = (2001, 2005)  # reported separately (short training records)
+CASE_STUDY_SEASON = 2023  # 2023-24
+ALERT_ISSUE_DAY = 3  # alert for month T is issued on the 3rd of T
+NATIONAL_DECLARATION = "2024-02-29"  # national drought emergency (FAO case study)
+BOOTSTRAP_REPS = 2000
+RANDOM_SEED = 20241

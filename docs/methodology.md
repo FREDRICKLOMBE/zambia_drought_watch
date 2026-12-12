@@ -140,6 +140,8 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 - **Target:** rainfall in month *T* is below the district's own 20th percentile for that calendar month. Rainy-season months only.
 - **Thresholds:** calculated from **training seasons only**. Test-season rainfall must never affect a threshold used to label or predict.
 - **Features (core model):** rainfall only, all available on the alert date. These include recent monthly totals, the observed deficit total and its percentile rank, SPI-3, dekadal deficits, onset delay, dry-spell length, deficit duration, calendar month, and district climatology. Where an indicator is not defined (for example, SPI-3 in October and November, or dry spell before onset), the model receives it as missing with an indicator flag, not as zero.
+- **Feature details:** for target *T*, the features come from the end of *T−1*: rainfall in *T−1*, *T−2*, and *T−3*; *T−1* rainfall as a percentage of its training-season mean; the observed deficit total, its percentile rank, SPI-3, the below-P20 flag, and the deficit duration; the three dekadal deficits of *T−1* (mm from the median); onset confirmed, onset delay, the longest and current dry spells; the target month; and the target month's training-season mean, P20, and climatological probability. October targets have no *T−1* indicators (September is outside the rainy season), so those features are missing and flagged.
+- **Classifier:** scikit-learn's `HistGradientBoostingClassifier` (learning rate 0.05, 300 iterations, at most 15 leaves, at least 40 rows per leaf, L2 regularisation 1.0, fixed random seed). It handles missing values directly; the missing-value flags are passed as well.
 - **Optional extension:** add the Niño 3.4 index. Report it as a separate model, so the rainfall-only result stays visible.
 - **Split:** expanding window by season, never at random.
   - Minimum training period: 20 seasons (1981–82 to 2000–01).
@@ -158,13 +160,14 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
   3. choose the cut-off that maximises F1 on the validation set
   4. refit the model on all training seasons and apply that cut-off to the test season
 
-  Record the cut-off for every fold. Test-season data must never affect the cut-off.
+  Record the cut-off for every fold. Test-season data must never affect the cut-off. The cut-off is searched in steps of 0.01; ties go to the higher cut-off (fewer false alerts). The validation rows use the fold's thresholds, which include the validation seasons. That is training data only, so the test season is still untouched.
 - **Metrics:**
   - for yes/no flags (model and persistence): precision, recall, F1, missed events, and false alerts
   - for probabilities (model and climatology): Brier score, **Brier skill score** against climatology (*BSS = 1 − BS_model / BS_climatology*), area under the precision–recall curve, and a reliability diagram
 
   Accuracy is not reported, because about 80% of months are negative by construction.
 - **What "beats the baseline" means:** the model must have a higher F1 than persistence **and** a Brier skill score above 0, with the 95% confidence intervals below supporting both.
+- **The "always flag" floor:** with about 22% of months below P20, flagging every month scores an F1 of about 0.36, higher than persistence. A model can therefore "beat" persistence on F1 by flagging almost everything. Always report the always-flag F1 and the share of months the model flagged; a flag whose F1 interval does not clear the always-flag F1 is no better than flagging everything.
 - **Uncertainty:** 95% confidence intervals from a bootstrap that resamples **whole seasons** (the 25 test seasons in Section 5). Neighbouring districts and dry years are strongly correlated, so resampling district-months would overstate confidence.
 - **Reporting:** if the model does not beat the persistence baseline, report that clearly.
 
@@ -216,6 +219,8 @@ For each district and alert level:
 **lead time = date of the first published report naming that district (or its province) − date of the first alert**
 
 Report the result in weeks. Also report the lead time relative to the national drought emergency declared on 29 February 2024 (FAO Zambia case study). This turns "earlier alerts could improve preparedness" into something measurable.
+
+**How the replay is built.** Alerts are issued monthly, on the 3rd of each target month from October 2023 to April 2024. The observed conditions (observed deficit below P20 or P10, deficit duration, December–February dry spell) come from the operational indicators (1991–2020 base, Section 2) at the end of the previous month. The model flag comes from the 2023–24 backtest fold, trained only on 1981–82 to 2022–23. Lead times are reported separately for Watch from any trigger and Watch from the observed deficit only, so that an always-on model flag cannot make the lead time look longer than the observations justify.
 
 ## 10. Reference systems
 
