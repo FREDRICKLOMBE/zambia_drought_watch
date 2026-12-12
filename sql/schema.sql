@@ -1,0 +1,105 @@
+-- Zambia Drought Watch: tables (run by `python -m zdw.db init`).
+-- Re-running is safe: tables are created only if they do not exist.
+
+CREATE SCHEMA IF NOT EXISTS zdw;
+
+-- One row per district (geoBoundaries ADM2), with the cropland fallback decision.
+CREATE TABLE IF NOT EXISTS zdw.districts (
+    district_id            text PRIMARY KEY,
+    district_name          text NOT NULL,
+    province               text NOT NULL,
+    province_overlap       double precision,
+    cropland_share         double precision,
+    n_cells                integer,
+    n_crop_cells           integer,
+    n_effective_crop_cells double precision,
+    cropland_fallback      boolean NOT NULL
+);
+
+-- District rainfall (mm), from data/processed/district_<product>.csv.
+-- rain_agri_mm is the series used for agricultural alerts and all indicators.
+CREATE TABLE IF NOT EXISTS zdw.rainfall_monthly (
+    district_id   text NOT NULL REFERENCES zdw.districts,
+    month_start   date NOT NULL,
+    version       text NOT NULL,
+    rain_area_mm  double precision,
+    rain_crop_mm  double precision,
+    rain_agri_mm  double precision,
+    valid_share   double precision,
+    PRIMARY KEY (district_id, month_start)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.rainfall_dekad (
+    district_id   text NOT NULL REFERENCES zdw.districts,
+    start_date    date NOT NULL,
+    end_date      date NOT NULL,
+    dekad         smallint NOT NULL CHECK (dekad BETWEEN 1 AND 3),
+    version       text NOT NULL,
+    rain_area_mm  double precision,
+    rain_crop_mm  double precision,
+    rain_agri_mm  double precision,
+    valid_share   double precision,
+    PRIMARY KEY (district_id, start_date)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.rainfall_pentad (
+    district_id   text NOT NULL REFERENCES zdw.districts,
+    start_date    date NOT NULL,
+    end_date      date NOT NULL,
+    pentad        smallint NOT NULL CHECK (pentad BETWEEN 1 AND 6),
+    version       text NOT NULL,
+    rain_area_mm  double precision,
+    rain_crop_mm  double precision,
+    rain_agri_mm  double precision,
+    valid_share   double precision,
+    PRIMARY KEY (district_id, start_date)
+);
+
+-- Indicators computed in Python (python -m zdw.indicators), one row per
+-- district and rainy-season month, as known at the end of that month.
+CREATE TABLE IF NOT EXISTS zdw.indicators_monthly (
+    district_id              text NOT NULL REFERENCES zdw.districts,
+    month_start              date NOT NULL,
+    season                   text NOT NULL,
+    window_type              text NOT NULL,   -- '3-month' or 'season-to-date'
+    monthly_mm               double precision,
+    obs_total_mm             double precision,
+    p20_mm                   double precision,
+    n_base                   integer,
+    percentile_rank          double precision,
+    below_p20                boolean NOT NULL,
+    zero_threshold           boolean NOT NULL,
+    spi3                     double precision,
+    deficit_duration_months  integer NOT NULL,
+    onset_status             text NOT NULL,
+    onset_date               date,
+    onset_delay_days         double precision,
+    dry_spell_days           double precision,
+    current_dry_run_days     double precision,
+    base_period              text NOT NULL,
+    PRIMARY KEY (district_id, month_start)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.indicators_dekad (
+    district_id          text NOT NULL REFERENCES zdw.districts,
+    start_date           date NOT NULL,
+    season               integer NOT NULL,
+    rain_mm              double precision,
+    median_mm            double precision,
+    pct_of_median        double precision,
+    diff_from_median_mm  double precision,
+    low_climatology      boolean NOT NULL,
+    PRIMARY KEY (district_id, start_date)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.onset_seasons (
+    district_id       text NOT NULL REFERENCES zdw.districts,
+    season            text NOT NULL,
+    status            text NOT NULL,
+    onset_date        date,
+    confirmed_date    date,
+    onset_doy         double precision,
+    median_onset_doy  double precision,
+    onset_delay_days  double precision,
+    PRIMARY KEY (district_id, season)
+);
