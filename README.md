@@ -250,6 +250,14 @@ python -m zdw.reports check
 
 Errors must be fixed. Warnings show what is left to do, such as reports not coded yet.
 
+Then build the impact timeline and the report lead times (methodology Section 9). This needs `replay_lead_times.csv` from `python -m zdw.evaluate`:
+
+```
+python -m zdw.timeline
+```
+
+It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_summary.md` to `data/processed/`. Rows still marked `coder = Claude (draft)` are left out until a person has checked them. To see provisional numbers before then, run `python -m zdw.timeline --include-drafts`; the summary is then marked provisional.
+
 ### Getting code updates
 
 ```
