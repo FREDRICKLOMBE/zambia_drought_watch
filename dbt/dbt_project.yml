@@ -1,0 +1,33 @@
+# Zambia Drought Watch warehouse (dbt). Run it through `python -m zdw.warehouse build`,
+# which reads the PostgreSQL settings from .env.
+name: zdw
+version: "1.0.0"
+config-version: 2
+profile: zdw
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false   # no telemetry
+
+vars:
+  declaration_date: "2024-02-29"   # national drought emergency (config.NATIONAL_DECLARATION)
+  base_first_year: 1991            # operational base period (config.BASE_FIRST_YEAR)
+  base_last_year: 2020
+  case_study_season: "2023-24"
+
+models:
+  zdw:
+    staging:
+      +materialized: view
+      +schema: zdw_staging
+    intermediate:
+      +materialized: view
+      +schema: zdw_intermediate
+    marts:
+      +materialized: table
+      +schema: zdw_marts

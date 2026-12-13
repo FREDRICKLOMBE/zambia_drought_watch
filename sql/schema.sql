@@ -147,3 +147,53 @@ CREATE TABLE IF NOT EXISTS zdw.replay_2023_24 (
 -- Observed-only alert levels (methodology Section 7): ENSO shown as context.
 ALTER TABLE zdw.replay_2023_24 ADD COLUMN IF NOT EXISTS nino34_anom_c double precision;
 ALTER TABLE zdw.replay_2023_24 ADD COLUMN IF NOT EXISTS enso_phase text;
+
+-- Niño 3.4 (python -m zdw.enso): seasonal context for the dashboard.
+CREATE TABLE IF NOT EXISTS zdw.nino34_monthly (
+    year      integer NOT NULL,
+    month     integer NOT NULL CHECK (month BETWEEN 1 AND 12),
+    nino34_c  double precision NOT NULL,
+    PRIMARY KEY (year, month)
+);
+
+-- Stage 4: impact timeline and report lead times (python -m zdw.timeline).
+CREATE TABLE IF NOT EXISTS zdw.report_timeline (
+    report_id                 text PRIMARY KEY,
+    list                      text NOT NULL,   -- impact, early_warning
+    event_date                date NOT NULL,   -- the date that counts (codebook rule)
+    date_basis                text NOT NULL,
+    weeks_before_declaration  double precision,
+    published_date            date,
+    geographic_level          text NOT NULL,
+    provinces_named           text,
+    districts_named           text,
+    names_zambia              boolean NOT NULL,
+    source_org                text,
+    title                     text,
+    url                       text,
+    impact_crops              text,
+    impact_livestock          text,
+    impact_pasture            text,
+    impact_water              text,
+    impact_food_security      text,
+    key_facts                 text,
+    draft                     boolean NOT NULL  -- coded by Claude, not yet checked by a person
+);
+
+CREATE TABLE IF NOT EXISTS zdw.report_lead_times (
+    district_id                   text PRIMARY KEY REFERENCES zdw.districts,
+    first_report_date             date,
+    first_report_id               text,
+    named_as                      text,        -- district or province
+    reports_naming                integer NOT NULL,
+    first_published_date          date,
+    first_watch                   date,
+    watch_lead_weeks              double precision,
+    watch_lead_weeks_published    double precision,
+    first_warning                 date,
+    warning_lead_weeks            double precision,
+    warning_lead_weeks_published  double precision,
+    first_alert                   date,
+    alert_lead_weeks              double precision,
+    alert_lead_weeks_published    double precision
+);

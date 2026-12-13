@@ -240,6 +240,16 @@ Report the result in weeks. Also report the lead time relative to the national d
 
 `python -m zdw.timeline` measures the lead times against the coded reports, using two report dates: the date the codebook rule gives (the reported onset where a report states one, otherwise the publication date) and the publication date, when the information became available. Reports marked `Claude (draft)` are left out until a person has checked them.
 
-## 10. Reference systems
+## 10. Data warehouse and dashboard
+
+PostgreSQL holds the raw tables that the Python pipeline loads (schema `zdw`). A dbt project (`dbt/`) builds three layers on top of them:
+
+- **Staging** (`zdw_staging`): one view per loaded table, with consistent names and types.
+- **Intermediate** (`zdw_intermediate`): Niño 3.4 anomalies against 1991–2020, and the Section 7 alert level for every district and target month of every season.
+- **Marts** (`zdw_marts`): dashboard-ready tables.
+
+dbt tests check keys, allowed values and relationships. They also check that the SQL alert levels equal the Python replay for 2023–24, and that the first alert dates equal those used for the report lead times. So the dashboard and the written results cannot disagree. Tableau Public cannot connect to PostgreSQL, so the marts are exported to CSV with the district boundaries as GeoJSON (`docs/dashboard.md`).
+
+## 11. Reference systems
 
 Compare the 2023–24 alert timeline with the Zambia Drought Management System (ZADMS) where its outputs are accessible, and note agreements and differences.

@@ -1,0 +1,14 @@
+# Connection settings come from the environment; `python -m zdw.warehouse` loads them
+# from .env (the same settings as `python -m zdw.db`). No passwords in this file.
+zdw:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | as_number }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'zambia_drought_watch') }}"
+      user: "{{ env_var('POSTGRES_USER') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', '') }}"
+      schema: zdw_analytics
+      threads: 4

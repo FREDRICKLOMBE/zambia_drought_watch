@@ -142,17 +142,38 @@ def tables() -> dict[str, pd.DataFrame]:
             "prob_climatology", "flag_persistence"]]
     if (P / "replay_2023_24.csv").exists():
         r = pd.read_csv(P / "replay_2023_24.csv")
+        r["level"] = r["level"].fillna("None")  # pandas reads the level "None" as missing
         r["target_month_start"] = pd.to_datetime(dict(year=r["year"], month=r["month"], day=1)).dt.date
         out["replay_2023_24"] = r[[
             "district_id", "target_month_start", "issue_date", "level", "triggers", "obs_total_mm",
             "p20_mm", "p10_mm", "deficit_duration_months", "dry_spell_decfeb_days", "prob_model",
             "flag_model"] + [c for c in ("nino34_anom_c", "enso_phase") if c in r]]
+    if (P / "nino34_monthly.csv").exists():
+        out["nino34_monthly"] = pd.read_csv(P / "nino34_monthly.csv")[["year", "month", "nino34_c"]]
+    # Stage 4 outputs, if zdw.timeline has been run
+    if (P / "report_timeline.csv").exists():
+        t = pd.read_csv(P / "report_timeline.csv", dtype=str, keep_default_na=False)
+        cols = ["report_id", "list", "event_date", "date_basis", "weeks_before_declaration",
+                "published_date", "geographic_level", "provinces_named", "districts_named", "names_zambia",
+                "source_org", "title", "url", "impact_crops", "impact_livestock", "impact_pasture",
+                "impact_water", "impact_food_security", "key_facts", "draft"]
+        if set(cols) - set(t.columns):
+            raise SystemExit("report_timeline.csv is from an older version: rerun `python -m zdw.timeline` "
+                             "(with --include-drafts if your rows are still drafts), then load again")
+        out["report_timeline"] = t[cols]
+    if (P / "report_lead_times.csv").exists():
+        lt = pd.read_csv(P / "report_lead_times.csv")
+        out["report_lead_times"] = lt[["district_id", "first_report_date", "first_report_id", "named_as",
+                                       "reports_naming", "first_published_date"] + [
+            f"{x}{s}" for lvl in ("watch", "warning", "alert")
+            for x, s in ((f"first_{lvl}", ""), (f"{lvl}_lead_weeks", ""), (f"{lvl}_lead_weeks", "_published"))]]
     return out
 
 
 LOAD_ORDER = ["districts", "rainfall_monthly", "rainfall_dekad", "rainfall_pentad",
               "indicators_monthly", "indicators_dekad", "onset_seasons",
-              "backtest_predictions", "replay_2023_24"]
+              "backtest_predictions", "replay_2023_24", "nino34_monthly",
+              "report_timeline", "report_lead_times"]
 
 
 def load() -> None:
