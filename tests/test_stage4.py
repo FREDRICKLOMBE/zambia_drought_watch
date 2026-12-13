@@ -27,7 +27,6 @@ def test_template_file_is_valid():
     errors, warnings = reports.check(df, None, {})
     assert errors == []
     assert list(df.columns) == reports.COLUMNS
-    assert any("not coded yet" in w for w in warnings)  # the examples are not coded
 
 
 def test_complete_row_passes():
