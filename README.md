@@ -231,6 +231,16 @@ python -m zdw.aggregate prelim-pentad
 python -m zdw.backtest
 ```
 
+### Stage 4: impact reports
+
+The reports are found by hand and listed in `data/reference/impact_reports.csv` (methodology Section 8). `docs/report_coding.md` explains every column, the two ReliefWeb searches to use, and how to code each report. After editing the list, check it:
+
+```
+python -m zdw.reports check
+```
+
+Errors must be fixed. Warnings show what is left to do, such as reports not coded yet.
+
 ### Getting code updates
 
 ```
