@@ -130,16 +130,42 @@ def test_replay_levels_follow_section_7():
         "deficit_duration_months": [1, 0, 1, 0], "dry_spell_decfeb_days": [np.nan, 5, 25, 0],
         "onset_status": "confirmed",
     })
-    r, lead = ev.replay(preds, op)
+    nino = pd.DataFrame({"year": [1991] * 12 + [2023] * 12, "month": list(range(1, 13)) * 2,
+                         "nino34_c": [27.0] * 12 + [27.0] * 9 + [28.0, 28.5, 28.0]})
+    r, lead = ev.replay(preds, op, nino=nino)
     lv = dict(zip(zip(r["district_id"], r["month"]), r["level"]))
-    assert lv[("A", 12)] == "Watch"  # November below P20, no model flag
-    assert lv[("A", 1)] == "Watch"  # model flag only
-    assert lv[("A", 2)] == "Alert"  # P10 and 25-day dry spell, plus model flag
+    assert lv[("A", 12)] == "Watch"  # November below P20 only
+    assert lv[("A", 1)] == "None"  # model flag only: the model no longer sets a level
+    assert lv[("A", 2)] == "Alert"  # P10 and a 25-day dry spell: two Warning conditions
     assert lv[("B", 2)] == "None"
     a = lead.set_index("district_id").loc["A"]
     assert a["first_watch"] == date(2023, 12, 3)
+    assert a["first_warning"] == date(2024, 2, 3)
     assert a["first_alert"] == date(2024, 2, 3)
     assert a["alert_weeks_before_declaration"] == pytest.approx(round((date(2024, 2, 29) - date(2024, 2, 3)).days / 7, 1))
+    assert "model" not in " ".join(r["triggers"])
+    # ENSO context: month T-2 against the 1991-2020 base (27.0 for every month here)
+    enso = dict(zip(zip(r["district_id"], r["month"]), zip(r["nino34_anom_c"], r["enso_phase"])))
+    assert enso[("A", 12)] == (1.0, "El Niño")  # October 2023: 28.0
+    assert enso[("A", 1)] == (1.5, "El Niño")  # November 2023
+    assert enso[("A", 2)] == (1.0, "El Niño")  # December 2023
+    assert ev.enso_context(None, pd.Series([2024]), pd.Series([2])).isna().all().all()
+
+
+def test_single_warning_condition_is_warning_not_alert():
+    preds = pd.DataFrame({
+        "fold": 2023, "district_id": ["C"], "season": "2023-24", "year": [2024], "month": [2],
+        "issue_date": [date(2024, 2, 3)], "data_version": "final", "prob_model": [0.9],
+        "flag_model": [True], "cutoff": 0.4, "target_mm": 1.0, "p20_target_mm": 2.0, "label": 1.0,
+    })
+    op = pd.DataFrame({
+        "district_id": ["C"], "year": [2024], "month": [1], "window": "3-month", "obs_total_mm": 3.0,
+        "p20_mm": 2.0, "p10_mm": 1.5, "below_p20": [False], "below_p10": [False],
+        "deficit_duration_months": [0], "dry_spell_decfeb_days": [25], "onset_status": "confirmed",
+    })
+    r, lead = ev.replay(preds, op)
+    assert r["level"].iloc[0] == "Warning"  # dry spell alone; the model flag adds nothing
+    assert lead["first_watch"].iloc[0] == date(2024, 2, 3)  # levels are nested
 
 
 def test_preliminary_pentads_replace_month_t_minus_1():

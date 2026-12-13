@@ -232,6 +232,8 @@ Outputs: `processed/nino34_monthly.csv`, `backtest_predictions_<variant>.csv`, `
 
 Read `data/processed/backtest_summary.md` first: it states whether the model beats the baselines and how far ahead of the national declaration each alert level came. The results of the first run are in `docs/results/stage3_backtest.md`.
 
+The alert levels use observed rainfall only (methodology Section 7); the model risk and the Niño 3.4 anomaly appear beside them as context. To rebuild the replay without retraining (a few seconds), run `python -m zdw.evaluate`. It adds the ENSO context when `nino34_monthly.csv` exists (`python -m zdw.enso`).
+
 **Preliminary data (optional).** Results are an optimistic upper bound because Final data stands in for Preliminary (Section 4). To use the archived Preliminary pentads for the 2025–26 season:
 
 ```

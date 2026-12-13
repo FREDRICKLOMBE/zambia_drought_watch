@@ -37,9 +37,8 @@ from .reports import REPORTS, records, split_names
 
 log = logging.getLogger(__name__)
 DRAFT = "Claude (draft)"
-LEVELS = ["watch", "watch_observed", "warning", "alert"]
-LEVEL_NAMES = {"watch": "Watch (any trigger)", "watch_observed": "Watch (observed deficit only)",
-               "warning": "Warning", "alert": "Alert"}
+LEVELS = ["watch", "warning", "alert"]
+LEVEL_NAMES = {"watch": "Watch", "warning": "Warning", "alert": "Alert"}
 NOT_NAMED = "not name zambia"  # matches "does not" and "do not name Zambia"
 
 
@@ -151,15 +150,11 @@ def summary(timeline: pd.DataFrame, dl: pd.DataFrame, include_drafts: bool) -> s
         else:
             lines.append(f"| {name} | {r['event_date']} ({r['date_basis']}) | {r['weeks_before_declaration']} "
                          f"| {r['report_id']} {r['source_org']} |")
-    w = dl["first_watch"].dropna()
-    if len(w):
-        lines.append(f"| First rainfall Watch (any district) | {min(w)} | "
-                     f"{round((date.fromisoformat(decl) - date.fromisoformat(min(w))).days / 7, 1)} | replay |")
-    wo = dl["first_watch_observed"].dropna()
-    if len(wo):
-        lines.append(f"| First Watch from the observed deficit (any district) | {min(wo)} | "
-                     f"{round((date.fromisoformat(decl) - date.fromisoformat(min(wo))).days / 7, 1)} | replay |")
-
+    for lvl in LEVELS:
+        w = dl[f"first_{lvl}"].dropna()
+        if len(w):
+            lines.append(f"| First rainfall {LEVEL_NAMES[lvl]} (any district) | {min(w)} | "
+                         f"{round((date.fromisoformat(decl) - date.fromisoformat(min(w))).days / 7, 1)} | replay |")
     named = dl[dl["first_report_date"].notna()]
     lines += ["", "## District lead times", "",
               f"{len(named)} of {len(dl)} districts are named in an impact report, directly or through their "
@@ -183,11 +178,11 @@ def summary(timeline: pd.DataFrame, dl: pd.DataFrame, include_drafts: bool) -> s
     by = (named.groupby("province")
           .agg(districts=("district_id", "size"), first_report=("first_report_date", "min"),
                first_published=("first_published_date", "min"),
-               lead=("watch_observed_lead_weeks", "median"),
-               lead_pub=("watch_observed_lead_weeks_published", "median"))
+               lead=("watch_lead_weeks", "median"),
+               lead_pub=("watch_lead_weeks_published", "median"))
           .reset_index())
     if len(by):
-        lines += ["**By province, Watch from the observed deficit**", "",
+        lines += ["**By province, Watch**", "",
                   "| Province | Districts | Codebook date | Median lead, weeks | First published | Median lead, weeks |",
                   "| --- | --- | --- | --- | --- | --- |"]
         f = lambda v: "" if pd.isna(v) else f"{v:.1f}"  # noqa: E731
@@ -196,8 +191,7 @@ def summary(timeline: pd.DataFrame, dl: pd.DataFrame, include_drafts: bool) -> s
                          f"| {r['first_published']} | {f(r['lead_pub'])} |")
     lines += ["", "Notes: most reports give only a publication date, so report dates lag the impacts "
               "they describe. No report names districts yet, so district lead times rest on province "
-              "mentions. Watch (any trigger) is on in every district from October because the model "
-              "flag is almost always on (Stage 3), so read the observed-deficit Watch instead."]
+              "mentions. Alert levels come from observed rainfall only (methodology Section 7)."]
     return "\n".join(lines) + "\n"
 
 
