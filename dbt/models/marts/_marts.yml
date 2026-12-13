@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: dim_districts
+    description: The 116 districts (geoBoundaries ADM2) with province and rainfall weighting.
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+      - name: province
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Central, Copperbelt, Eastern, Luapula, Lusaka, Muchinga, North-Western, Northern, Southern, Western]
+
+  - name: dim_enso_month
+    description: Monthly Niño 3.4 with its anomaly against 1991-2020 and an indicative phase.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+      - name: enso_phase
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['El Niño', 'La Niña', 'Neutral']
+
+  - name: fct_district_month
+    description: Observed conditions at the end of each rainy-season month (October-April).
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, month_start]}
+    columns:
+      - name: district_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_districts'), field: district_id}
+      - name: window_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['3-month', 'season-to-date']}
+
+  - name: fct_alert_levels
+    description: >
+      Watch / Warning / Alert for every district and target month from November to April,
+      from observed rainfall only (methodology Section 7). model_risk_context and the ENSO
+      columns are context and never change the level.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, target_month_start]}
+    columns:
+      - name: level
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['None', 'Watch', 'Warning', 'Alert']}
+      - name: level_rank
+        data_tests:
+          - accepted_values:
+              arguments: {values: [0, 1, 2, 3], quote: false}
+      - name: issue_date
+        data_tests: [not_null]
+
+  - name: fct_dekad_rainfall
+    description: Dekad rainfall against the 1991-2020 median.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, start_date]}
+
+  - name: fct_onset_seasons
+    description: Rainy-season onset per district and season.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, season]}
+    columns:
+      - name: onset_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['confirmed', 'provisional', 'not yet', 'no onset', 'missing data']}
+
+  - name: fct_report_timeline
+    description: Included, coded reports. is_draft rows are not yet checked by a person.
+    columns:
+      - name: report_id
+        data_tests: [unique, not_null]
+      - name: report_list
+        data_tests:
+          - accepted_values:
+              arguments: {values: [impact, early_warning]}
+      - name: geographic_level
+        data_tests:
+          - accepted_values:
+              arguments: {values: [regional, national, province, district]}
+
+  - name: fct_district_lead_times
+    description: First 2023-24 alert of each level against the first report naming the district or its province.
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+
+  - name: fct_backtest_season_skill
+    description: Model and persistence results per test season (Stage 3).
+    columns:
+      - name: season
+        data_tests: [unique, not_null]

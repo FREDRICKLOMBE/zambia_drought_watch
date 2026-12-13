@@ -38,3 +38,10 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# dbt (build outputs and logs; the project itself is in dbt/)
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/

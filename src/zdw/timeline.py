@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .reports import REPORTS, records, split_names
+from .reports import IMPACTS, REPORTS, records, split_names
 
 log = logging.getLogger(__name__)
 DRAFT = "Claude (draft)"
@@ -72,11 +72,12 @@ def build_timeline(df: pd.DataFrame, include_drafts: bool = False) -> pd.DataFra
             "geographic_level": r["geographic_level"], "provinces_named": r["provinces_named"] or "",
             "districts_named": r["districts_named"] or "",
             "names_zambia": NOT_NAMED not in facts.lower(),
-            "source_org": r["source_org"], "title": r["title"], "draft": draft,
+            "source_org": r["source_org"], "title": r["title"], "url": r["url"],
+            **{c: r[c] or "" for c in IMPACTS}, "key_facts": facts, "draft": draft,
         })
     cols = ["report_id", "list", "event_date", "date_basis", "weeks_before_declaration", "published_date",
             "geographic_level", "provinces_named", "districts_named", "names_zambia",
-            "source_org", "title", "draft"]
+            "source_org", "title", "url", *IMPACTS, "key_facts", "draft"]
     return pd.DataFrame(rows, columns=cols).sort_values(["event_date", "report_id"], ignore_index=True)
 
 

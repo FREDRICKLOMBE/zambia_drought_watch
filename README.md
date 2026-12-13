@@ -89,6 +89,7 @@ Rainfall deficits are a measure of meteorological drought. Estimating district-l
 ```
 docs/          methodology and data notes
 sql/           schema and analytical queries
+dbt/           data warehouse: staging, intermediate and mart models, with tests
 src/           Python pipeline (download, aggregation, scraping, modelling)
 notebooks/     exploration and evaluation
 data/          local data, not committed (see data/README.md)
@@ -259,6 +260,27 @@ python -m zdw.timeline
 ```
 
 It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_summary.md` to `data/processed/`. Rows still marked `coder = Claude (draft)` are left out until a person has checked them. To see provisional numbers before then, run `python -m zdw.timeline --include-drafts`; the summary is then marked provisional.
+
+### Stage 5: data warehouse and dashboard files
+
+The warehouse is a dbt project in `dbt/`, on top of the PostgreSQL tables from `python -m zdw.db load`. It has three layers, each in its own schema:
+
+| Layer | Schema | What it holds |
+| --- | --- | --- |
+| Staging | `zdw_staging` | One view per loaded table, with consistent names and types |
+| Intermediate | `zdw_intermediate` | Niño 3.4 anomalies, and the alert level for every district and month of every season |
+| Marts | `zdw_marts` | Dashboard-ready tables: districts, monthly conditions, alert levels, dekad rainfall, onset, reports, lead times, backtest skill |
+
+dbt comes with `requirements.txt`. If you installed the requirements before this stage, run `pip install -r requirements.txt` again in the `zdw` environment. Then, after `python -m zdw.db load` (and `python -m zdw.timeline` for the report tables):
+
+```
+python -m zdw.warehouse build
+python -m zdw.warehouse export
+```
+
+`build` runs every dbt model and test. The tests check, among other things, that the SQL alert levels match the Python replay exactly. `export` writes each mart to `data/tableau/` as a CSV, with the district boundaries as `districts.geojson`, because Tableau Public cannot connect to PostgreSQL. `docs/dashboard.md` explains the files and how to connect them in Tableau Public.
+
+Tableau Public publishes the data behind every dashboard. Publish only after the report rows are checked: `report_timeline.csv` marks unchecked rows with `is_draft = TRUE`.
 
 ### Getting code updates
 

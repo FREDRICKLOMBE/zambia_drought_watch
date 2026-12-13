@@ -1,0 +1,19 @@
+version: 2
+
+# Loaded by `python -m zdw.db load` from data/processed/*.csv (schema in sql/schema.sql).
+sources:
+  - name: zdw
+    schema: zdw
+    description: Raw tables loaded by the Python pipeline. Never edited by dbt.
+    tables:
+      - name: districts
+      - name: rainfall_monthly
+      - name: rainfall_dekad
+      - name: indicators_monthly
+      - name: indicators_dekad
+      - name: onset_seasons
+      - name: backtest_predictions
+      - name: replay_2023_24
+      - name: nino34_monthly
+      - name: report_timeline
+      - name: report_lead_times
