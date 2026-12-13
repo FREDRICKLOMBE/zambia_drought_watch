@@ -1,5 +1,7 @@
 # Stage 3 results: backtest and 2023–24 replay
 
+> **Update (December 2026):** the alert levels now use observed rainfall only (methodology Section 7), following recommendation 2 below. The replay lead times in this file use the old levels; rerun `python -m zdw.evaluate` for the current ones in `backtest_summary.md`.
+
 First run: December 2026, CHIRPS v3 Final data to October 2026, 116 districts. Produced by `python -m zdw.backtest`; the raw outputs are in `data/processed/backtest_*.csv` and `replay_*.csv` (not committed).
 
 > **Optimistic upper bound.** Archived Preliminary data exists only from January 2025, so Final data stands in for month *T−1* in every test season (methodology Section 4). Real-time results would be no better than these.

@@ -140,7 +140,10 @@ CREATE TABLE IF NOT EXISTS zdw.replay_2023_24 (
     p10_mm                   double precision,
     deficit_duration_months  double precision,
     dry_spell_decfeb_days    double precision,
-    prob_model               double precision,
-    flag_model               boolean NOT NULL,
+    prob_model               double precision,  -- context only: does not set the level
+    flag_model               boolean NOT NULL,  -- context only: does not set the level
     PRIMARY KEY (district_id, target_month_start)
 );
+-- Observed-only alert levels (methodology Section 7): ENSO shown as context.
+ALTER TABLE zdw.replay_2023_24 ADD COLUMN IF NOT EXISTS nino34_anom_c double precision;
+ALTER TABLE zdw.replay_2023_24 ADD COLUMN IF NOT EXISTS enso_phase text;

@@ -179,11 +179,17 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 
 ## 7. Alert levels (proposed)
 
+The levels use observed rainfall only. The backtest (Stage 3) and the Niño 3.4 extension (Stage 3b) found no skill in the one-month-ahead model flag: it was on in about 95% of district-months, and adding Niño 3.4 made it worse. So the model no longer sets any level. Its risk and the Niño 3.4 anomaly are shown beside the levels as context.
+
 | Level | Rule | Proposed field checks |
 | --- | --- | --- |
-| Watch | Three-month total below the 20th percentile, **or** model risk flag on | Review crop-condition reports; confirm with district agriculture officers |
-| Warning | Three-month total below the 10th percentile, **or** two or more consecutive months below the 20th percentile, **or** a dry spell of 20+ days (four or more consecutive dry pentads) in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
-| Alert | Warning conditions **and** a model risk flag for the coming month | Prioritised visits from the ranked list; escalation to district disaster committees |
+| Watch | Three-month total below the 20th percentile | Review crop-condition reports; confirm with district agriculture officers |
+| Warning | Any one of: three-month total below the 10th percentile; two or more consecutive months below the 20th percentile; a dry spell of 20+ days (four or more consecutive dry pentads) in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
+| Alert | Two or more of the Warning conditions at the same time | Prioritised visits from the ranked list; escalation to district disaster committees |
+
+The levels are nested: a district at Warning or Alert also counts as having reached Watch. Alert asks for two independent signs of drought (for example, a deep deficit and a long dry spell), in place of the model flag it replaced.
+
+**ENSO context.** Each alert shows the Niño 3.4 sea-surface temperature anomaly for month *T−2* (the latest month known on the alert date), against a 1991–2020 base, with a phase label: El Niño at +0.5 °C or more, La Niña at −0.5 °C or less, otherwise neutral. This is a single-month indication, not NOAA's official Oceanic Niño Index. It is shown as seasonal context and never changes the level.
 
 In this table, "three-month total" means the observed deficit total from Section 3: the season-to-date total for windows ending in October and November. The dry-spell limit is 20 days because spells are measured in whole pentads (Section 3); four standard pentads make 20 days, which is the closest match to the earlier 21-day rule.
 
@@ -196,14 +202,15 @@ The alert levels combine two measures that answer different questions:
 | Measure | Question | Window | Status |
 | --- | --- | --- | --- |
 | Observed deficit | Has it already been unusually dry? | Three-month total ending in month *T−1* (season-to-date total when *T−1* is October or November) | Observed (Final or Preliminary) |
-| Predicted risk | Will next month be unusually dry? | Single month *T* | Forecast |
+| Predicted risk (context only) | Will next month be unusually dry? | Single month *T* | Forecast; no skill in the backtest, so it does not set a level |
 
 The dashboard must:
 
 - show the two measures in separate fields, never as one combined score
 - name the window in every label (for example, "Observed: 3-month total, Nov–Jan" and "Forecast: February rainfall")
 - use a different visual style for forecasts (for example, hatched fill or an outline) from observed values
-- for every Watch, Warning, or Alert, list which condition triggered it (observed deficit, dry spell, deficit duration, or model flag), because a Watch from an observed deficit and a Watch from a forecast call for different checks
+- for every Watch, Warning, or Alert, list which observed conditions triggered it (observed deficit below P20 or P10, deficit duration, dry spell)
+- label the model risk and the ENSO phase as context that does not set the level
 - include a tooltip definition of each measure and its data version (Preliminary or Final)
 
 ## 8. Impact reports
@@ -229,7 +236,9 @@ For each district and alert level:
 
 Report the result in weeks. Also report the lead time relative to the national drought emergency declared on 29 February 2024 (FAO Zambia case study). This turns "earlier alerts could improve preparedness" into something measurable.
 
-**How the replay is built.** Alerts are issued monthly, on the 3rd of each target month from October 2023 to April 2024. The observed conditions (observed deficit below P20 or P10, deficit duration, December–February dry spell) come from the operational indicators (1991–2020 base, Section 2) at the end of the previous month. The model flag comes from the 2023–24 backtest fold, trained only on 1981–82 to 2022–23. Lead times are reported separately for Watch from any trigger and Watch from the observed deficit only, so that an always-on model flag cannot make the lead time look longer than the observations justify.
+**How the replay is built.** Alerts are issued monthly, on the 3rd of each target month from October 2023 to April 2024. The observed conditions (observed deficit below P20 or P10, deficit duration, December–February dry spell) come from the operational indicators (1991–2020 base, Section 2) at the end of the previous month. The levels follow Section 7 and use these observed conditions only. The model risk from the 2023–24 backtest fold (trained only on 1981–82 to 2022–23) and the Niño 3.4 anomaly are kept beside them as context.
+
+`python -m zdw.timeline` measures the lead times against the coded reports, using two report dates: the date the codebook rule gives (the reported onset where a report states one, otherwise the publication date) and the publication date, when the information became available. Reports marked `Claude (draft)` are left out until a person has checked them.
 
 ## 10. Reference systems
 

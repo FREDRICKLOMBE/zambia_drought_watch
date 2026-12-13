@@ -16,10 +16,10 @@ def row(**kw):
 
 
 LEAD = pd.DataFrame([
-    {"district_id": "D1", "province": "Southern", "district_name": "Choma", "first_watch": "2023-10-03",
-     "first_watch_observed": "2024-02-03", "first_warning": "2024-03-03", "first_alert": ""},
-    {"district_id": "D2", "province": "Northern", "district_name": "Kasama", "first_watch": "2023-10-03",
-     "first_watch_observed": "", "first_warning": "", "first_alert": ""},
+    {"district_id": "D1", "province": "Southern", "district_name": "Choma", "first_watch": "2024-02-03",
+     "first_warning": "2024-03-03", "first_alert": ""},
+    {"district_id": "D2", "province": "Northern", "district_name": "Kasama", "first_watch": "",
+     "first_warning": "", "first_alert": ""},
 ])
 
 
@@ -53,8 +53,8 @@ def test_district_lead_times_use_province_and_both_dates():
     choma = dl.loc["D1"]
     assert choma["named_as"] == "province" and choma["reports_naming"] == 1
     assert choma["first_report_date"] == "2024-01-20" and choma["first_published_date"] == "2024-03-04"
-    assert choma["watch_observed_lead_weeks"] == -2.0          # 3 Feb -> 20 Jan
-    assert choma["watch_observed_lead_weeks_published"] == 4.3  # 3 Feb -> 4 Mar
+    assert choma["watch_lead_weeks"] == -2.0          # 3 Feb -> 20 Jan
+    assert choma["watch_lead_weeks_published"] == 4.3  # 3 Feb -> 4 Mar
     assert pd.isna(choma["alert_lead_weeks"])                   # no alert
     assert dl.loc["D2", "reports_naming"] == 0 and pd.isna(dl.loc["D2", "watch_lead_weeks"])
 

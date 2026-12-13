@@ -136,13 +136,48 @@ def reliability(p: pd.DataFrame, bins: int = 10) -> pd.DataFrame:
 
 # --- 2023-24 replay (Sections 7 and 9) ---------------------------------------------
 
+LEVELS = ("watch", "warning", "alert")
+LEVEL_NAMES = {"watch": "Watch", "warning": "Warning", "alert": "Alert"}
+
+
+def enso_context(nino: pd.DataFrame | None, issue_year: pd.Series, issue_month: pd.Series) -> pd.DataFrame:
+    """Niño 3.4 anomaly known on each alert date: month T-2, against a 1991-2020 base.
+
+    Context only: the anomaly is shown next to the alert level and never changes it
+    (methodology Section 7). Phase uses the usual +/-0.5 deg C limits on a single
+    month, so it is an indication, not NOAA's official ONI.
+    """
+    out = pd.DataFrame(index=issue_year.index, columns=["nino34_anom_c", "enso_phase"], dtype=object)
+    if nino is None or nino.empty:
+        return out
+    n = nino.copy()
+    base = n[(n["year"] >= config.BASE_FIRST_YEAR) & (n["year"] <= config.BASE_LAST_YEAR)]
+    clim = base.groupby("month")["nino34_c"].mean()
+    n["anom"] = n["nino34_c"] - n["month"].map(clim)
+    lookup = n.set_index(["year", "month"])["anom"]
+    k = (issue_year * 12 + issue_month - 1) - 2  # T-2: T is the issue month
+    a = pd.Series([lookup.get((int(v) // 12, int(v) % 12 + 1), np.nan) for v in k], index=issue_year.index)
+    out["nino34_anom_c"] = a.round(2)
+    out["enso_phase"] = np.select([a >= 0.5, a <= -0.5, a.notna()], ["El Niño", "La Niña", "Neutral"], "")
+    return out
+
+
 def replay(preds: pd.DataFrame, operational: pd.DataFrame,
-           season: int = config.CASE_STUDY_SEASON) -> tuple[pd.DataFrame, pd.DataFrame]:
+           season: int = config.CASE_STUDY_SEASON,
+           nino: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Alert level for each district and target month of the case-study season.
 
-    Observed conditions come from the operational indicators (1991-2020 base,
-    Section 2) at the end of T-1; the model flag comes from the backtest fold
-    for that season, trained only on earlier seasons.
+    Levels come from observed conditions only (methodology Section 7), taken from
+    the operational indicators (1991-2020 base, Section 2) at the end of T-1:
+
+      Watch    3-month total below P20
+      Warning  any of: below P10; 2+ consecutive months below P20; a Dec-Feb dry
+               spell of 20+ days
+      Alert    two or more of the Warning conditions at once
+
+    The backtest model's risk (from the fold trained only on earlier seasons) and
+    the Niño 3.4 anomaly are kept as context columns; neither changes the level,
+    because the backtest found no skill in the model flag (Stage 3 and 3b).
     """
     r = preds[preds["fold"] == season].copy()
     r["m1_year"] = np.where(r["month"] == 1, r["year"] - 1, r["year"])
@@ -155,12 +190,10 @@ def replay(preds: pd.DataFrame, operational: pd.DataFrame,
     below10 = r["below_p10"].fillna(False).astype(bool)
     runs = r["deficit_duration_months"].fillna(0) >= 2
     spell = r["dry_spell_decfeb_days"].fillna(0) >= 20
-    model = r["flag_model"].astype(bool)
-    warning = below10 | runs | spell
-    r["watch"] = below20 | model
-    r["watch_observed"] = below20  # Watch from the observed deficit alone
-    r["warning"] = warning
-    r["alert"] = warning & model
+    n_warning = below10.astype(int) + runs.astype(int) + spell.astype(int)
+    r["watch"] = below20 | (n_warning >= 1)
+    r["warning"] = n_warning >= 1
+    r["alert"] = n_warning >= 2
     r["level"] = np.select([r["alert"], r["warning"], r["watch"]], ["Alert", "Warning", "Watch"], "None")
 
     def triggers(row):
@@ -173,16 +206,16 @@ def replay(preds: pd.DataFrame, operational: pd.DataFrame,
             t.append(f"{int(row['deficit_duration_months'])} months below P20")
         if (row["dry_spell_decfeb_days"] or 0) >= 20:
             t.append(f"dry spell {int(row['dry_spell_decfeb_days'])} days (Dec-Feb)")
-        if row["flag_model"]:
-            t.append(f"model risk {row['prob_model']:.2f}")
         return "; ".join(t)
 
     r["triggers"] = r.apply(triggers, axis=1)
+    r = r.join(enso_context(nino, pd.Series([d.year for d in r["issue_date"]], index=r.index),
+                            pd.Series([d.month for d in r["issue_date"]], index=r.index)))
     decl = date.fromisoformat(config.NATIONAL_DECLARATION)
     lead = []
     for did, g in r.sort_values("issue_date").groupby("district_id"):
         row = {"district_id": did}
-        for lvl in ("watch", "watch_observed", "warning", "alert"):
+        for lvl in LEVELS:
             first = g.loc[g[lvl], "issue_date"]
             d = first.iloc[0] if len(first) else None
             row[f"first_{lvl}"] = d
@@ -190,8 +223,8 @@ def replay(preds: pd.DataFrame, operational: pd.DataFrame,
         lead.append(row)
     cols = ["district_id", "season", "year", "month", "issue_date", "data_version", "level",
             "triggers", "window", "obs_total_mm", "p20_mm", "p10_mm", "deficit_duration_months",
-            "dry_spell_decfeb_days", "onset_status", "prob_model", "flag_model", "cutoff",
-            "target_mm", "p20_target_mm", "label"]
+            "dry_spell_decfeb_days", "onset_status", "nino34_anom_c", "enso_phase",
+            "prob_model", "flag_model", "cutoff", "target_mm", "p20_target_mm", "label"]
     return r[cols].sort_values(["district_id", "issue_date"]), pd.DataFrame(lead)
 
 
@@ -241,20 +274,16 @@ def summary(m: pd.DataFrame, folds: pd.DataFrame | None, lead: pd.DataFrame,
     if len(lead):
         decl = config.NATIONAL_DECLARATION
         lines += ["", f"## 2023-24 replay: lead time before the national declaration ({decl})", ""]
-        names = {"watch": "Watch (any trigger)", "watch_observed": "Watch from the observed deficit only",
-                 "warning": "Warning", "alert": "Alert"}
-        for lvl in ("watch", "watch_observed", "warning", "alert"):
+        lines += ["Levels come from observed rainfall only (methodology Section 7); the model risk is "
+                  "context and does not change them.", ""]
+        for lvl in LEVELS:
             w = lead[f"{lvl}_weeks_before_declaration"]
             n = int(w.notna().sum())
             before = int((w > 0).sum())
             med = f"{w[w.notna()].median():.1f}" if n else "n/a"
-            lines.append(f"- **{names[lvl]}**: reached in {n} of {len(lead)} districts; "
+            lines.append(f"- **{LEVEL_NAMES[lvl]}**: reached in {n} of {len(lead)} districts; "
                          f"{before} before the declaration; median {med} weeks before it "
                          "(negative = after).")
-        if a["model_share_flagged"] > 0.5:
-            lines += ["", f"The model flag was on for {a['model_share_flagged']:.0%} of test district-months, "
-                      "so Watch and Alert lead times mostly reflect an always-on flag. The observed-deficit "
-                      "and Warning lead times are the informative ones."]
     lines += ["", "## Reliability", "", "| Predicted probability | Mean predicted | Observed frequency | n |",
               "| --- | --- | --- | --- |"]
     for _, r in rel.dropna(subset=["n"]).iterrows():
@@ -274,7 +303,11 @@ def main_from(preds: pd.DataFrame, monthly, dekads, pentads, folds: pd.DataFrame
     rel = reliability(preds)
     rel.to_csv(P / "backtest_reliability.csv", index=False, float_format="%.4f")
     operational, _, _, _ = ind.build(monthly, dekads, pentads)
-    rp, lead = replay(preds, operational)
+    nino_path = P / "nino34_monthly.csv"
+    nino = pd.read_csv(nino_path) if nino_path.exists() else None
+    if nino is None:
+        log.warning("no nino34_monthly.csv: the replay has no ENSO context (run python -m zdw.enso)")
+    rp, lead = replay(preds, operational, nino=nino)
     names = monthly.drop_duplicates("district_id").set_index("district_id")
     for t in (rp, lead):
         for c in ("district_name", "province"):
@@ -375,14 +408,8 @@ def comparison_report(preds: dict[str, pd.DataFrame], metrics_all: dict[str, dic
                     r[f"bss_minus_{b}_ci_low"], r[f"bss_minus_{b}_ci_high"] = d["bss_difference_ci"]
         lines += ["", "The ENSO effect is \"rainfall + location + Niño 3.4\" minus \"rainfall + district "
                   "location\": the only difference between them is the Niño 3.4 features."]
-    if leads:
-        lines += ["", "## 2023-24 replay: Alert lead time before the declaration (29 Feb 2024)", "",
-                  "| Model | Districts with an Alert | Before the declaration | Median weeks before |",
-                  "| --- | --- | --- | --- |"]
-        for v, lead in leads.items():
-            w = lead["alert_weeks_before_declaration"]
-            med = f"{w[w.notna()].median():.1f}" if w.notna().any() else "n/a"
-            lines.append(f"| {VARIANT_NAMES.get(v, v)} | {int(w.notna().sum())} | {int((w > 0).sum())} | {med} |")
+    lines += ["", "The 2023-24 alert levels use observed rainfall only (methodology Section 7), so they are "
+              "the same for every variant; see backtest_summary.md for their lead times."]
     return pd.DataFrame(rows), "\n".join(lines) + "\n"
 
 

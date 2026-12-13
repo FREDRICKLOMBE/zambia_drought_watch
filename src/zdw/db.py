@@ -146,7 +146,7 @@ def tables() -> dict[str, pd.DataFrame]:
         out["replay_2023_24"] = r[[
             "district_id", "target_month_start", "issue_date", "level", "triggers", "obs_total_mm",
             "p20_mm", "p10_mm", "deficit_duration_months", "dry_spell_decfeb_days", "prob_model",
-            "flag_model"]]
+            "flag_model"] + [c for c in ("nino34_anom_c", "enso_phase") if c in r]]
     return out
 
 
