@@ -74,3 +74,11 @@ def test_geography_warnings_and_copy_guard():
     text = "\n".join(w)
     assert "districts are named but geographic_level is national" in text
     assert "key_facts is longer" in text
+
+
+def test_check_is_the_default_command(monkeypatch):
+    called = []
+    monkeypatch.setattr(reports, "check", lambda *a, **k: called.append(1) or ([], []))
+    monkeypatch.setattr(reports, "official_districts", lambda: None)
+    reports.main([])
+    assert called == [1]

@@ -4,6 +4,7 @@ The list is data/reference/impact_reports.csv; the coding rules are in
 docs/report_coding.md.
 
 Usage:
+  python -m zdw.reports           # same as: python -m zdw.reports check
   python -m zdw.reports check     # errors exit with status 1; warnings do not
 """
 
@@ -183,7 +184,8 @@ def resolve_districts(df: pd.DataFrame, crosswalk: dict[str, str], districts: se
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["check"])
+    ap.add_argument("command", nargs="?", default="check", choices=["check"],
+                    help="check (the default): validate impact_reports.csv")
     ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     df = pd.read_csv(REPORTS, dtype=str, keep_default_na=False)
