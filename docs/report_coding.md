@@ -66,3 +66,9 @@ Fill these in after reading the report.
 - **Geography:** code the level the report itself uses. A national report that names no provinces is `national` with both name columns empty. Never spread a regional or national statement to districts.
 - **Blank vs `no`:** `no` means the report discusses the topic and reports no impact; blank means the report does not discuss it.
 - **District names:** the official list is in `data/processed/district_cropland_summary.csv`. When a report uses another spelling, add a crosswalk row (`alias`, `district_name`, `note`) instead of changing the report's coding.
+- **Early warnings:** the impact columns record only what a report says has *already* happened. Put forecasts and expected impacts in `key_facts` after the word `Anticipated:`, and observed conditions after `Observed:` when both appear. A regional report that does not name Zambia in the part you read gets the note "does not name Zambia" in `key_facts`, so it can be treated separately when lead times are worked out.
+- **Excluding warnings:** an early-warning report is excluded when what you read gives no drought warning that covers Zambia, for example a price report that puts Zambia's price rises down to currency weakness.
+
+## AI-assisted drafting
+
+The first coding of the reports listed by 14 December 2026 was drafted by Claude, an AI assistant, from the summary text on each ReliefWeb report page (not the attached PDFs). Those rows have `coder = Claude (draft)`. Each one is checked against the report by a person, who corrects it and then replaces the coder with their own initials and updates `coded_on`. Rows still marked `Claude (draft)` have not been checked and should not be used in results.
