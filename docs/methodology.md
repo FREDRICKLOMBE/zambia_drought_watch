@@ -143,6 +143,12 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 - **Feature details:** for target *T*, the features come from the end of *T−1*: rainfall in *T−1*, *T−2*, and *T−3*; *T−1* rainfall as a percentage of its training-season mean; the observed deficit total, its percentile rank, SPI-3, the below-P20 flag, and the deficit duration; the three dekadal deficits of *T−1* (mm from the median); onset confirmed, onset delay, the longest and current dry spells; the target month; and the target month's training-season mean, P20, and climatological probability. October targets have no *T−1* indicators (September is outside the rainy season), so those features are missing and flagged.
 - **Classifier:** scikit-learn's `HistGradientBoostingClassifier` (learning rate 0.05, 300 iterations, at most 15 leaves, at least 40 rows per leaf, L2 regularisation 1.0, fixed random seed). It handles missing values directly; the missing-value flags are passed as well.
 - **Optional extension:** add the Niño 3.4 index. Report it as a separate model, so the rainfall-only result stays visible.
+  - **Source:** NOAA CPC monthly Niño 3.4 sea surface temperature (ERSSTv6), `detrend.nino34.ascii.txt`, TOTAL column. The file's ready-made anomalies use base periods centred on each year, which include later years, so they are not used.
+  - **Timing:** CPC publishes a month's value early in the following month, so on the 3rd of *T* the value for *T−1* may not be out yet. Only months *T−2* and earlier are used.
+  - **Anomalies:** computed in each fold against the mean for each calendar month over the 30 seasons (October–September) before the test season.
+  - **Features:** the anomaly in *T−2*, the mean anomaly over *T−4* to *T−2*, and the change from *T−4* to *T−2*.
+  - **Variants:** ENSO affects southern and northern Zambia differently, so the ENSO model also gets each district's location (area-weighted centre). A "location" variant without ENSO is run as well, so that the difference between the two isolates what ENSO adds. Differences are tested with a paired season bootstrap.
+  - **Result (December 2026):** Niño 3.4 lowered the Brier skill score by 0.083 (95% CI −0.139 to −0.029). See `docs/results/stage3b_enso.md`.
 - **Split:** expanding window by season, never at random.
   - Minimum training period: 20 seasons (1981–82 to 2000–01).
   - Test seasons: **2001–02 to 2025–26** (25 seasons), evaluated one at a time.

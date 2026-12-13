@@ -6,6 +6,7 @@ Files in this folder are downloaded or generated locally and are not committed (
 | --- | --- | --- |
 | `raw/chirps/<product>/` | CHIRPS v3 files clipped to the Zambia box (21.5–34.0 E, 18.5–8.0 S) on the 0.05° grid: `monthly`, `dekad`, `pentad` (October–April only, for dry spells), `prelim-pentad`, `prelim-dekad`. A `daily` product (Final, ERA5-disaggregated `rnl`) is available in the code but not used by the methodology | https://data.chc.ucsb.edu/products/CHIRPS/v3.0/ |
 | `raw/boundaries/` | geoBoundaries Zambia ADM1 and ADM2 GeoJSON | https://www.geoboundaries.org/api/current/gbOpen/ZMB/ |
+| `raw/enso/` | NOAA CPC monthly Niño 3.4 (`detrend.nino34.ascii.txt`), for the optional ENSO model | https://www.cpc.ncep.noaa.gov/data/indices/ |
 | `raw/landcover/` | ESA WorldCover 2021 v200 tiles (25 tiles, about 3 GB; deleted after use unless `--keep-tiles`) | https://esa-worldcover.org/ |
 | `raw/reports/` | ReliefWeb API responses (JSON) and other permitted report sources | https://apidoc.reliefweb.int/ |
 | `reference/` | District name crosswalk and the drought-declared district list (**committed**, because they are built by hand and cannot be regenerated) | Built by hand |

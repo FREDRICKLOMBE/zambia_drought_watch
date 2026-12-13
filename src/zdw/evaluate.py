@@ -20,7 +20,7 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import average_precision_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 from . import config
 from . import indicators as ind
@@ -98,6 +98,7 @@ def metrics(df: pd.DataFrame, name: str) -> dict:
         "model_share_flagged": float(df["flag_model"].mean()),
         "brier_model": bs_m, "brier_climatology": bs_c, "bss": 1 - bs_m / bs_c,
         "pr_auc_model": float(average_precision_score(y, df["prob_model"])) if y.any() else np.nan,
+        "roc_auc_model": float(roc_auc_score(y, df["prob_model"])) if 0 < y.sum() < len(y) else np.nan,
     }
     ci = bootstrap(df)
     for k in ("f1_model", "f1_persistence", "f1_difference", "bss"):
@@ -300,3 +301,121 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# --- model variants (methodology Section 5, optional extension) ----------------------
+
+VARIANT_NAMES = {"rainfall": "rainfall only (core)", "location": "rainfall + district location",
+                 "enso": "rainfall + location + Niño 3.4"}
+
+
+def paired_difference(a: pd.DataFrame, b: pd.DataFrame, reps: int = config.BOOTSTRAP_REPS,
+                      seed: int = config.RANDOM_SEED) -> dict:
+    """Difference a - b in BSS and F1 on the same district-months, with season-bootstrap 95% CIs."""
+    key = ["district_id", "year", "month"]
+    m = a.merge(b, on=key + ["season", "label", "prob_climatology"], suffixes=("_a", "_b"))
+    m = m[m["label"].notna()]
+    y = m["label"].to_numpy(bool)
+    st = pd.DataFrame({
+        "season": m["season"],
+        "se_a": (m["prob_model_a"] - y) ** 2, "se_b": (m["prob_model_b"] - y) ** 2,
+        "se_c": (m["prob_climatology"] - y) ** 2,
+        "a_tp": m["flag_model_a"] & y, "a_fp": m["flag_model_a"] & ~y, "a_fn": ~m["flag_model_a"] & y,
+        "b_tp": m["flag_model_b"] & y, "b_fp": m["flag_model_b"] & ~y, "b_fn": ~m["flag_model_b"] & y,
+    }).groupby("season").sum().astype(float)
+
+    def stats(x):
+        c = {k: x[..., i] for i, k in enumerate(st.columns)}
+        with np.errstate(divide="ignore", invalid="ignore"):
+            d_bss = (c["se_b"] - c["se_a"]) / c["se_c"]
+            f1a = 2 * c["a_tp"] / (2 * c["a_tp"] + c["a_fp"] + c["a_fn"])
+            f1b = 2 * c["b_tp"] / (2 * c["b_tp"] + c["b_fp"] + c["b_fn"])
+        return d_bss, f1a - f1b
+
+    d_bss, d_f1 = stats(st.sum().to_numpy())
+    n = len(st)
+    rng = np.random.default_rng(seed)
+    boot = rng.multinomial(n, np.full(n, 1 / n), size=reps) @ st.to_numpy()
+    b_bss, b_f1 = stats(boot)
+    return {"bss_difference": float(d_bss), "bss_difference_ci": tuple(np.nanpercentile(b_bss, [2.5, 97.5])),
+            "f1_difference": float(d_f1), "f1_difference_ci": tuple(np.nanpercentile(b_f1, [2.5, 97.5]))}
+
+
+def comparison_report(preds: dict[str, pd.DataFrame], metrics_all: dict[str, dict],
+                      leads: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, str]:
+    rows, lines = [], ["# Model variants: does Niño 3.4 add skill?", ""]
+    lines += ["All variants use the same folds, features known on the alert date, cut-off rule, and "
+              "baselines. Intervals are 95% season-bootstrap intervals. Results are an optimistic upper "
+              "bound (Final data stands in for Preliminary).", "",
+              "| Model | ROC AUC | BSS vs climatology (95% CI) | F1 (95% CI) | Flagged | Always-flag F1 | "
+              "Beats baselines | Beats always-flag |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for v, m in metrics_all.items():
+        rows.append({"variant": v, **{k: m[k] for k in (
+            "roc_auc_model", "bss", "bss_ci_low", "bss_ci_high", "model_f1", "f1_model_ci_low",
+            "f1_model_ci_high", "model_share_flagged", "always_flag_f1", "beats_baselines",
+            "beats_always_flag", "persistence_f1")}})
+        lines.append(f"| {VARIANT_NAMES.get(v, v)} | {m['roc_auc_model']:.3f} | "
+                     f"{fmt(m['bss'], (m['bss_ci_low'], m['bss_ci_high']))} | "
+                     f"{fmt(m['model_f1'], (m['f1_model_ci_low'], m['f1_model_ci_high']))} | "
+                     f"{m['model_share_flagged']:.0%} | {m['always_flag_f1']:.3f} | "
+                     f"{'yes' if m['beats_baselines'] else 'no'} | {'yes' if m['beats_always_flag'] else 'no'} |")
+    pairs = [(a, b) for a, b in (("enso", "location"), ("enso", "rainfall"), ("location", "rainfall"))
+             if a in preds and b in preds]
+    if pairs:
+        lines += ["", "## Paired differences (same district-months, same resampled seasons)", "",
+                  "| Comparison | BSS difference (95% CI) | F1 difference (95% CI) |", "| --- | --- | --- |"]
+        for a, b in pairs:
+            d = paired_difference(preds[a], preds[b])
+            lines.append(f"| {VARIANT_NAMES[a]} minus {VARIANT_NAMES[b]} | "
+                         f"{fmt(d['bss_difference'], d['bss_difference_ci'])} | "
+                         f"{fmt(d['f1_difference'], d['f1_difference_ci'])} |")
+            for r in rows:
+                if r["variant"] == a:
+                    r[f"bss_minus_{b}"] = d["bss_difference"]
+                    r[f"bss_minus_{b}_ci_low"], r[f"bss_minus_{b}_ci_high"] = d["bss_difference_ci"]
+        lines += ["", "The ENSO effect is \"rainfall + location + Niño 3.4\" minus \"rainfall + district "
+                  "location\": the only difference between them is the Niño 3.4 features."]
+    if leads:
+        lines += ["", "## 2023-24 replay: Alert lead time before the declaration (29 Feb 2024)", "",
+                  "| Model | Districts with an Alert | Before the declaration | Median weeks before |",
+                  "| --- | --- | --- | --- |"]
+        for v, lead in leads.items():
+            w = lead["alert_weeks_before_declaration"]
+            med = f"{w[w.notna()].median():.1f}" if w.notna().any() else "n/a"
+            lines.append(f"| {VARIANT_NAMES.get(v, v)} | {int(w.notna().sum())} | {int((w > 0).sum())} | {med} |")
+    return pd.DataFrame(rows), "\n".join(lines) + "\n"
+
+
+def main_variants(preds: dict[str, pd.DataFrame], monthly, dekads, pentads) -> None:
+    """Evaluate every variant; the core model keeps the original output names."""
+    P = config.PROCESSED
+    for v, p in preds.items():
+        p = p.copy()
+        p["issue_date"] = pd.to_datetime(p["issue_date"]).dt.date
+        p["flag_model"] = p["flag_model"].astype(bool)
+        p["flag_persistence"] = p["flag_persistence"].astype(bool)
+        preds[v] = p
+    if "rainfall" in preds:
+        main_from(preds["rainfall"], monthly, dekads, pentads)
+    if len(preds) == 1:
+        return
+    operational, _, _, _ = ind.build(monthly, dekads, pentads)
+    metrics_all, leads = {}, {}
+    for v, p in preds.items():
+        m = pd.DataFrame([metrics(df, name) for name, df in subsets(p).items() if len(df)])
+        if v != "rainfall":
+            m.to_csv(P / f"backtest_metrics_{v}.csv", index=False, float_format="%.4f")
+            rp, lead = replay(p, operational)
+            rp.to_csv(P / f"replay_2023_24_{v}.csv", index=False, float_format="%.3f")
+            lead.to_csv(P / f"replay_lead_times_{v}.csv", index=False)
+        else:
+            _, lead = replay(p, operational)
+        metrics_all[v] = m.iloc[0].to_dict()
+        leads[v] = lead
+    table, text = comparison_report(preds, metrics_all, leads)
+    table.to_csv(P / "backtest_model_comparison.csv", index=False, float_format="%.4f")
+    (P / "backtest_model_comparison.md").write_text(text, encoding="utf-8")
+    log.info("wrote backtest_model_comparison.csv and backtest_model_comparison.md")
+    for v, m in metrics_all.items():
+        log.info("%-9s ROC AUC %.3f, BSS %.3f (%.3f to %.3f), flagged %.0f%%", v, m["roc_auc_model"],
+                 m["bss"], m["bss_ci_low"], m["bss_ci_high"], 100 * m["model_share_flagged"])
