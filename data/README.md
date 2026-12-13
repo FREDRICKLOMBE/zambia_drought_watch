@@ -9,7 +9,7 @@ Files in this folder are downloaded or generated locally and are not committed (
 | `raw/enso/` | NOAA CPC monthly Niño 3.4 (`detrend.nino34.ascii.txt`), for the optional ENSO model | https://www.cpc.ncep.noaa.gov/data/indices/ |
 | `raw/landcover/` | ESA WorldCover 2021 v200 tiles (25 tiles, about 3 GB; deleted after use unless `--keep-tiles`) | https://esa-worldcover.org/ |
 | `raw/reports/` | ReliefWeb API responses (JSON) and other permitted report sources | https://apidoc.reliefweb.int/ |
-| `reference/` | District name crosswalk and the drought-declared district list (**committed**, because they are built by hand and cannot be regenerated) | Built by hand |
+| `reference/` | District name crosswalk, the drought-declared district list, and the impact report list `impact_reports.csv` (**committed**, because they are built by hand and cannot be regenerated). The report list holds only citation details and the coder's own notes, never report text | Built by hand |
 | `processed/` | Stage 1: `districts.geojson`, `cropland_fraction.tif`, `district_cell_weights.csv`, `district_cropland_summary.csv`, `district_<product>.csv` rainfall tables. Stage 2: `indicators_monthly.csv`, `indicators_dekad.csv`, `onset_seasons.csv`, `indicator_limits.csv`. All are loaded into PostgreSQL by `python -m zdw.db load` | Pipeline output |
 
 Record the access date for every download, because the CHIRPS citation asks for it and Preliminary files are revised. The download scripts do this automatically in `download_manifest.csv` (URL, local path, size, SHA-256, and UTC access time).

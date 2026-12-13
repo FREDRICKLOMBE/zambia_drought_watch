@@ -208,14 +208,17 @@ The dashboard must:
 
 ## 8. Impact reports
 
-- **Collection:** use the ReliefWeb API (an approved `appname` is required; request it early). Scrape other sources only where robots.txt and the site terms allow it.
-- **Stored fields:** title, source organisation, publication date, URL, and relevant text.
+- **Collection:** ReliefWeb API access needs an approved `appname`, which ReliefWeb grants only to applicants with an organisation email. ReliefWeb's robots rules disallow automated access to RSS feeds, search pages, and paging through results. So reports are found by searching ReliefWeb by hand and listed in `data/reference/impact_reports.csv`. Only those listed report pages may be fetched automatically. Other sources (for example IFRC GO appeal documents) are added to the same list. Scrape other sources only where robots.txt and the site terms allow it.
+- **Two lists:** `impact` (what happened in Zambia, October 2023 to June 2024, searched with Zambia as the primary country) and `early_warning` (warnings up to the 29 February 2024 declaration, searched with Zambia as any country, because most were regional).
+- **Stored fields:** title, source organisation, the date printed on the document, ReliefWeb's original publication and posting dates, and URL. Relevant text is kept on the local computer only, not in Git. ReliefWeb's terms allow copying for personal, non-commercial use but not redistributing or compiling the material.
 - **Hand-coded fields:**
   - impact type (crops, livestock, pasture, water, food security)
-  - geographic level (national, province, district)
-  - districts named
+  - geographic level (regional, national, province, district)
+  - provinces and districts named
   - period covered
   - whether the reported date is an onset date or a publication date
+  - short key facts, in the coder's own words
+- **Codebook and checks:** `docs/report_coding.md` defines every column and its allowed values. `python -m zdw.reports check` enforces them.
 - **Weak validation label:** the official list of drought-declared districts. Published counts differ between sources (for example, 84 and 89 of 116 districts). Record which list is used and why.
 
 ## 9. Lead-time measurement (2023–24 replay)
