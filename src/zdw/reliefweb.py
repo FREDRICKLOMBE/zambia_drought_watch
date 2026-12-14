@@ -210,8 +210,50 @@ def to_markdown(item: dict, row: dict) -> str:
         f"- Originally published: {(d.get('original') or '')[:10]}; posted on ReliefWeb: {(d.get('created') or '')[:10]}",
         f"- Countries: {'; '.join(c.get('name', '') for c in f.get('country', []))}",
         f"- Page: {f.get('url_alias', row['url'])}", "",
+        *coding_block(row),
         "## Attachments", "", files or "None", "", "## Page text", "", body.strip(), "",
     ])
+
+
+CODED = ["include", "exclude_reason", "geographic_level", "provinces_named", "districts_named",
+         "impact_crops", "impact_livestock", "impact_pasture", "impact_water", "impact_food_security",
+         "period_start", "period_end", "date_type", "reported_onset_date", "key_facts"]
+
+
+def coding_block(row: dict) -> list[str]:
+    """The row's current coding, with the checks to make, for a coder reviewing a draft."""
+    if not row.get("coder"):
+        return []
+    lines = [f"## Coding to check (coder: {row['coder']}, {row.get('coded_on', '')})", "",
+             "Compare each value with the report (the PDF where there is one), then fix the row in "
+             "`data/reference/impact_reports.csv` and put your initials in `coder`.", "",
+             "| Column | Value |", "| --- | --- |"]
+    lines += [f"| `{c}` | {str(row.get(c, '') or '').replace('|', '/')} |" for c in CODED]
+    lines += ["", "- [ ] Report is about drought in Zambia (or names Zambia in a regional warning)",
+              "- [ ] Provinces and districts are named in the report itself, not inferred",
+              "- [ ] Each impact column marked `yes` is reported as having happened (forecasts go in key_facts as Anticipated:)",
+              "- [ ] `date_type` is `onset` only if the report gives the date the dry spell or impact began",
+              "- [ ] Period and key facts match the report; key facts are in your own words", ""]
+    return lines
+
+
+PRIORITY = ["R002", "R031", "R039", "R023", "R097", "R109", "R101", "R090", "R084", "R079", "R009", "R032"]
+
+
+def write_index(folder, rows: list[dict]) -> None:
+    """A checklist of the draft rows, most important first, linking to each saved note."""
+    drafts = [r for r in rows if r.get("coder") == "Claude (draft)"]
+    order = {rid: i for i, rid in enumerate(PRIORITY)}
+    drafts.sort(key=lambda r: (order.get(r["report_id"], len(order)), r["report_id"]))
+    lines = ["# Draft coding to check", "",
+             "Most important first: the reported onset dates, the earliest warnings, and the two WFP "
+             "briefs with no impact columns. Tick a row once its coder is your initials.", ""]
+    for r in drafts:
+        note = f"{r['report_id']}.md"
+        have = (folder / note).exists()
+        lines.append(f"- [ ] [{r['report_id']}]({note if have else r['url']}) {r['list']}: "
+                     f"{r['title'][:90]}{'' if have else ' (not fetched)'}")
+    (folder / "_check_list.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def find_id(client: Client, url: str) -> str | None:
@@ -267,7 +309,8 @@ def cmd_fetch(ids: list[str], pdf: bool, client: Client | None = None) -> None:
                     log.info("%s: saved %s (%d KB)", r["report_id"], p.name, len(resp.content) // 1024)
                 else:
                     log.warning("%s: PDF download failed (%d)", r["report_id"], resp.status_code)
-    log.info("%d calls; files are in %s (local only)", client.calls, folder)
+    write_index(folder, records(listed))
+    log.info("%d calls; files are in %s (local only); start with _check_list.md", client.calls, folder)
 
 
 def main(argv=None) -> None:

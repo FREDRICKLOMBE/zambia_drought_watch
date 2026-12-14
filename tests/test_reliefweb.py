@@ -59,6 +59,10 @@ def test_markdown_note_has_citation_and_no_commit_warning():
     assert md.startswith("# R052: Agromet Update, Issue 04")
     assert "Do not commit" in md and "a.pdf" in md and "715 KB" in md
     assert "Countries: Angola; Zambia" in md and "A record mid-season dry spell." in md
+    assert "Coding to check" not in md  # no coder yet
+    coded = rw.to_markdown(ITEM, {"report_id": "R052", "title": "x", "url": "u", "coder": "Claude (draft)",
+                                  "include": "yes", "key_facts": "a | b"})
+    assert "## Coding to check (coder: Claude (draft)" in coded and "| `key_facts` | a / b |" in coded
 
 
 class FakeSession:
@@ -101,6 +105,8 @@ def test_search_and_fetch_write_local_files(tmp_path, monkeypatch):
     rw.cmd_fetch(["R053"], pdf=False, client=c)
     assert (tmp_path / "rw" / "reports" / "R053.md").read_text(encoding="utf-8").startswith("# R053")
     assert s.calls[-1][0] == "GET" and s.calls[-1][1].endswith("/reports/4051213")
+    idx = (tmp_path / "rw" / "reports" / "_check_list.md").read_text(encoding="utf-8")
+    assert idx.startswith("# Draft coding to check")
 
 
 def test_api_error_is_readable():
