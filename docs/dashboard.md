@@ -37,6 +37,18 @@
 - **Validation:** a map coloured by `watch_outcome_by_declaration` from `validation_2023_24.csv`, with the hits, misses and false alerts counted beside it.
 - **Model results:** share of months flagged and Brier score against climatology by season, to show why the model is context only.
 
+## Label fields
+
+`alert_levels.csv` (and `followup_ranking.csv`) carry ready-made labels, so the dashboard meets the labelling rules without calculated fields:
+
+| Field | Example | Use |
+| --- | --- | --- |
+| `observed_window_label` | Observed: 3-month total, Nov–Jan 2024 | Tooltip and table header for the observed deficit |
+| `data_version`, `observed_through_date` | final, 2024-01-31 | Tooltip: which CHIRPS version, and the last day of data behind the alert |
+| `level_definition` | Two or more of the Warning conditions at the same time | Tooltip definition of the level |
+| `model_risk_label` | Forecast (context only, no skill in the backtest): February 2024 rainfall below P20 | Shown with `model_risk_context`, in a separate field and a different style (for example italic grey) |
+| `enso_label` | Context only: Niño 3.4 anomaly for Dec 2023 (1991–2020 base), not the official ONI | Shown with `enso_phase` |
+
 ## Labelling rules (methodology Section 7)
 
 - Show observed values and the model risk in separate fields, never as one score. Label `model_risk_context` and the ENSO phase as **context that does not set the level**.
