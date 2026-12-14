@@ -253,6 +253,8 @@ python -m zdw.reports check
 
 Errors must be fixed. Warnings show what is left to do, such as reports not coded yet.
 
+With a ReliefWeb appname in `.env` (`RELIEFWEB_APPNAME`), the searches and the report text can come from the API: `python -m zdw.reliefweb search` compares both saved searches with the list, and `python -m zdw.reliefweb fetch` saves each included report's text to `data/raw/reliefweb/reports/` for checking. See `docs/report_coding.md`.
+
 Then build the impact timeline and the report lead times (methodology Section 9). This needs `replay_lead_times.csv` from `python -m zdw.evaluate`:
 
 ```
