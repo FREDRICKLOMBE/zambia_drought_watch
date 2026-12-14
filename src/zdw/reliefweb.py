@@ -303,7 +303,9 @@ def cmd_fetch(ids: list[str], pdf: bool, client: Client | None = None) -> None:
                 if p.exists():
                     continue
                 client._wait()
-                resp = client.s.get(x["url"], timeout=120)
+                # Attachments are refused (404) for the project's custom User-Agent, while the
+                # standard requests one works, so PDFs are fetched without the API session headers.
+                resp = requests.get(x["url"], timeout=120)
                 if resp.ok:
                     p.write_bytes(resp.content)
                     log.info("%s: saved %s (%d KB)", r["report_id"], p.name, len(resp.content) // 1024)
