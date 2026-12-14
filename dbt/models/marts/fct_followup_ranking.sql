@@ -36,8 +36,9 @@ select
     l.percentile_rank,
     l.deficit_duration_months,
     l.dry_spell_decfeb_days,
+    c.ndp_stage,
     c.field_checks,
-    c.status as field_checks_status,
+    c.sources as field_checks_sources,
     'Final' as data_version,                -- the replay uses CHIRPS Final (methodology Section 4)
     l.conditions_month_start as observed_through_month
 from levels l

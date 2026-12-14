@@ -181,11 +181,11 @@ The dashboard shows the data version (Preliminary or Final) and the observation 
 
 The levels use observed rainfall only. The backtest (Stage 3) and the Niño 3.4 extension (Stage 3b) found no skill in the one-month-ahead model flag: it was on in about 95% of district-months, and adding Niño 3.4 made it worse. So the model no longer sets any level. Its risk and the Niño 3.4 anomaly are shown beside the levels as context.
 
-| Level | Rule | Proposed field checks |
-| --- | --- | --- |
-| Watch | Three-month total below the 20th percentile | Review crop-condition reports; confirm with district agriculture officers |
-| Warning | Any one of: three-month total below the 10th percentile; two or more consecutive months below the 20th percentile; a dry spell of 20+ days (four or more consecutive dry pentads) in Dec–Feb | Field crop and pasture checks; fodder stock checks; water-point level readings |
-| Alert | Two or more of the Warning conditions at the same time | Prioritised visits from the ranked list; escalation to district disaster committees |
+| Level | Closest National Drought Plan stage | Rule | Field checks |
+| --- | --- | --- | --- |
+| Watch | Pre-alert | Three-month total below the 20th percentile (about SPI −0.84) | Review crop-condition reports and confirm with district agriculture officers; share the alert with the District Disaster Management Committee; start watching water points and livestock prices |
+| Warning | Alert | Any one of: three-month total below the 10th percentile (about SPI −1.28); two or more consecutive months below the 20th percentile; a dry spell of 20+ days (four or more consecutive dry pentads) in Dec–Feb | Field crop and pasture checks; fodder stock checks and start sourcing feed; check water points are working and record levels; check livestock prices against normal for the season |
+| Alert | Between alert and emergency | Two or more of the Warning conditions at the same time | Prioritised visits from the ranked list; escalate to the District Disaster Management Committee and DMMU with evidence of impacts; prepare water-system repairs and small-scale feed provision |
 
 The levels are nested: a district at Warning or Alert also counts as having reached Watch. Alert asks for two independent signs of drought (for example, a deep deficit and a long dry spell), in place of the model flag it replaced.
 
@@ -193,7 +193,7 @@ The levels are nested: a district at Warning or Alert also counts as having reac
 
 In this table, "three-month total" means the observed deficit total from Section 3: the season-to-date total for windows ending in October and November. The dry-spell limit is 20 days because spells are measured in whole pentads (Section 3); four standard pentads make 20 days, which is the closest match to the earlier 21-day rule.
 
-The thresholds and checks are working proposals. Before the dashboard is finalised, check them against Zambia's National Drought Plan (2018) and FAO drought guidance, and cite the source for each check.
+**Sources (reviewed December 2026, `docs/alert_levels_review.md`).** Zambia's National Drought Plan (2018) sets the stage structure (normal, pre-alert, alert, emergency) and the roles (ZMD monitors; the Ministry of Agriculture's Early Warning Unit; district committees as the clearing house for early warning; DMMU coordinates), but gives no rainfall thresholds or field checks. The thresholds match common SPI practice: P20 is near the start of the US Drought Monitor's moderate drought (SPI −0.8) and P10 near severe drought (−1.3); WMO's SPI guide treats −1.0 and below as drought. The livestock, feed and water checks follow the LEGS Drought Tool (2018) Alert and Alarm stages. An NDP emergency needs evidence of impacts, so the project's Alert leads to escalation with field evidence, never to an emergency on rainfall alone. Open points: the 20-day dry-spell length (to check with ZMD), and the National Anticipatory Action Framework 2026–2030 (launched November 2026).
 
 ### Labelling observed and predicted values
 
