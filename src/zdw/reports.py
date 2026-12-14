@@ -182,22 +182,77 @@ def resolve_districts(df: pd.DataFrame, crosswalk: dict[str, str], districts: se
     return pd.DataFrame(rows, columns=["report_id", "district_name"])
 
 
+DRAFT = "Claude (draft)"
+
+
+def confirm(df: pd.DataFrame, ids: list[str], coder: str, on: str) -> tuple[pd.DataFrame, list[str]]:
+    """Stamp the coder and date on rows a person has checked and found correct.
+
+    Only included rows that are already coded can be confirmed: a report the coder wants
+    to change must be edited by hand first. Returns the updated table and messages.
+    """
+    coder = coder.strip()
+    if not coder or coder == DRAFT or "claude" in coder.lower():
+        raise SystemExit("--coder must be your own initials")
+    try:
+        ok = parse_date(on) is not None
+    except ValueError:
+        ok = False
+    if not ok:
+        raise SystemExit(f"--date {on!r} is not a YYYY-MM-DD date")
+    df = df.copy()
+    msgs = []
+    for rid in ids:
+        hit = df.index[df["report_id"] == rid]
+        if not len(hit):
+            msgs.append(f"{rid}: not in the list, skipped")
+            continue
+        i = hit[0]
+        if df.at[i, "include"] != "yes":
+            msgs.append(f"{rid}: include is {df.at[i, 'include']!r}, so there is no coding to confirm; skipped")
+            continue
+        if blank(df.at[i, "geographic_level"]):
+            msgs.append(f"{rid}: not coded yet, code it first; skipped")
+            continue
+        was = df.at[i, "coder"]
+        df.at[i, "coder"], df.at[i, "coded_on"] = coder, on
+        msgs.append(f"{rid}: confirmed by {coder}" + ("" if was == DRAFT else f" (was {was!r})"))
+    return df, msgs
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", nargs="?", default="check", choices=["check"],
-                    help="check (the default): validate impact_reports.csv")
-    ap.parse_args(argv)
+    ap.add_argument("command", nargs="?", default="check", choices=["check", "confirm", "drafts"],
+                    help="check (the default): validate impact_reports.csv; confirm: stamp your initials "
+                         "on rows you checked and found correct; drafts: list rows still to check")
+    ap.add_argument("ids", nargs="*", help="confirm: report IDs, for example R002 R016")
+    ap.add_argument("--coder", help="confirm: your initials")
+    ap.add_argument("--date", default=date.today().isoformat(), help="confirm: date checked (default today)")
+    a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     df = pd.read_csv(REPORTS, dtype=str, keep_default_na=False)
+    if a.command == "drafts":
+        d = [r for r in records(df) if r["include"] == "yes" and r["coder"] == DRAFT]
+        for r in d:
+            print(f"{r['report_id']}  {r['list']:<13} {r['title'][:80]}")
+        log.info("%d rows still marked %r", len(d), DRAFT)
+        return
+    if a.command == "confirm":
+        if not a.ids or not a.coder:
+            ap.error("confirm needs report IDs and --coder, for example: confirm R002 R016 --coder FL")
+        df, msgs = confirm(df, a.ids, a.coder, a.date)
+        for m in msgs:
+            log.info(m)
+        df.to_csv(REPORTS, index=False)
     districts = official_districts()
     if districts is None:
         log.warning("no district_cropland_summary.csv yet: district names are not checked")
     errors, warnings = check(df, districts, load_crosswalk())
     inc = [r for r in records(df) if r["include"] == "yes"]
-    log.info("%d reports listed: %d included (%d impact, %d early warning), %d coded",
+    log.info("%d reports listed: %d included (%d impact, %d early warning), %d coded, %d still drafts",
              len(df), len(inc), sum(r["list"] == "impact" for r in inc),
              sum(r["list"] == "early_warning" for r in inc),
-             sum(all(r[c] for c in CODING) for r in inc))
+             sum(all(r[c] for c in CODING) for r in inc), sum(r["coder"] == DRAFT for r in inc))
     for w in warnings:
         log.warning(w)
     for e in errors:

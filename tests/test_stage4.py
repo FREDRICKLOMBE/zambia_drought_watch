@@ -81,3 +81,23 @@ def test_check_is_the_default_command(monkeypatch):
     monkeypatch.setattr(reports, "official_districts", lambda: None)
     reports.main([])
     assert called == [1]
+
+
+def test_confirm_stamps_checked_rows_only():
+    import pandas as pd
+    import pytest
+    base = {c: "" for c in reports.COLUMNS}
+    coded = dict(base, report_id="R001", list="impact", include="yes", url="u1", title="T", source_org="O",
+                 content_format="Appeal", original_publication_date="2024-03-04", geographic_level="national",
+                 impact_crops="yes", period_start="2024-01-01", period_end="2024-03-04",
+                 date_type="publication", key_facts="k", coder=reports.DRAFT, coded_on="2026-12-14")
+    excluded = dict(base, report_id="R002", list="impact", include="no", exclude_reason="x", url="u2")
+    df = pd.DataFrame([coded, excluded])
+    out, msgs = reports.confirm(df, ["R001", "R002", "R999"], "FL", "2026-12-15")
+    assert out.loc[0, "coder"] == "FL" and out.loc[0, "coded_on"] == "2026-12-15"
+    assert out.loc[1, "coder"] == "" and "skipped" in msgs[1] and "not in the list" in msgs[2]
+    assert df.loc[0, "coder"] == reports.DRAFT  # the input is not changed
+    with pytest.raises(SystemExit):
+        reports.confirm(df, ["R001"], "Claude (draft)", "2026-12-15")
+    with pytest.raises(SystemExit):
+        reports.confirm(df, ["R001"], "FL", "15/12/2026")

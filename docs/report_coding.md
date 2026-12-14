@@ -90,4 +90,12 @@ Fill these in after reading the report.
 
 ## AI-assisted drafting
 
+To list the rows still to check: `python -m zdw.reports drafts`. When you have checked a row against its report and found it correct, stamp your initials and today's date on it without editing the file by hand:
+
+```
+python -m zdw.reports confirm R002 R016 R023 --coder FL
+```
+
+Rows you want to change are edited by hand first (then confirmed, or given your initials directly). `confirm` refuses AI coder names and rows that are excluded or not coded.
+
 The first coding of the reports listed by 14 December 2026 was drafted by Claude, an AI assistant, from the summary text on each ReliefWeb report page (not the attached PDFs). Those rows have `coder = Claude (draft)`. Each one is checked against the report by a person, who corrects it and then replaces the coder with their own initials and updates `coded_on`. Rows still marked `Claude (draft)` have not been checked and should not be used in results.
