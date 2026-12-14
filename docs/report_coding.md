@@ -10,15 +10,34 @@ It lists errors (which must be fixed) and warnings (such as reports not coded ye
 
 ## How reports are collected
 
-No ReliefWeb API access is available (an approved `appname` needs an organisation email), and ReliefWeb's robots rules block automated RSS feeds, search pages, and paging through results. So:
+The two searches below define which reports are considered. Run them either through the ReliefWeb API (faster, and repeatable) or by hand in a browser.
 
-1. **Search ReliefWeb in your browser.** Searching by hand is normal personal use. Two searches cover the two lists:
+**With the API.** Put the project's approved appname in `.env` as `RELIEFWEB_APPNAME`, then:
+
+```
+python -m zdw.reliefweb search
+```
+
+This runs both searches (one API call each) and saves the results to `data/raw/reliefweb/search_impact.csv` and `search_early_warning.csv`. It lists any result not yet in `impact_reports.csv`, and any listed report the search no longer returns. Add `--add` to put the new results in the file with `include = maybe`, ready for a decision. To read reports while coding or checking them:
+
+```
+python -m zdw.reliefweb fetch            # page text of every yes/maybe report
+python -m zdw.reliefweb fetch R097 --pdf # one report, with its PDF attachments
+```
+
+The text goes to `data/raw/reliefweb/reports/<report_id>.md`, and PDFs next to it. They stay on your computer (`data/` is not committed). ReliefWeb allows 1000 API calls a day; a full fetch of about 50 reports uses about 50.
+
+**By hand.**
+
+1. **Search ReliefWeb in your browser.** Searching by hand is normal personal use, and ReliefWeb's robots rules block automated paging through search pages, so use the API, not a scraper, for anything automatic. Two searches cover the two lists:
    - **Impact reports.** Primary country Zambia, disaster type drought, English, original publication date 1 Oct 2023 to 30 Jun 2024, and five formats (Analysis, Appeal, Assessment, News and Press Release, Situation Report). [Open this search](https://reliefweb.int/updates?advanced-search=%28PC256%29_%28C256%29_%28DT4672%29_%28L267%29_%28DO20231001-20240630%29_%28F3.F4.F5.F8.F10%29)
    - **Early warnings.** The same, but with Zambia as *any* country, not only the primary one, and dates 1 Oct 2023 to 29 Feb 2024, the day of the national declaration. Most warnings before the declaration were regional (Southern Africa El Niño), so Zambia was not their primary country. [Open this search](https://reliefweb.int/updates?advanced-search=%28C256%29_%28DT4672%29_%28L267%29_%28DO20231001-20240229%29_%28F3.F4.F5.F8.F10%29)
 2. **Open each relevant result and copy its URL** into a new row. Skip results that are not about drought in Zambia (cholera bulletins and refugee plans often carry the drought tag), or list them with `include = no` and a reason.
 3. **Other sources** (for example IFRC GO appeal documents) go in the same file. Use the document's own URL and fill in the dates and source by hand.
 
-Full report text is kept only on your computer, not in Git. ReliefWeb's terms allow copying for personal, non-commercial use but not redistributing or compiling the material. This file holds only citation details and your own coding.
+Full report text is kept only on your computer, not in Git. ReliefWeb's terms allow copying for personal, non-commercial use but not redistributing or compiling the material, and the API is covered by the same terms. This file holds only citation details and your own coding.
+
+When the API was set up (December 2026), both searches returned exactly the reports already listed: 48 impact and 72 early-warning results, with no new ones.
 
 ## Columns
 
