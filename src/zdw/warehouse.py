@@ -66,7 +66,9 @@ def build() -> None:
         from dbt.cli.main import dbtRunner
     except ImportError:
         raise SystemExit("dbt is not installed: pip install -r requirements.txt")
-    args = ["build", "--project-dir", str(DBT_DIR), "--profiles-dir", str(DBT_DIR)]
+    # --full-refresh reloads the seeds from scratch, so a seed file whose columns changed
+    # (dbt/seeds/alert_level_checks.csv) never fails against an older table.
+    args = ["build", "--full-refresh", "--project-dir", str(DBT_DIR), "--profiles-dir", str(DBT_DIR)]
     res = dbtRunner().invoke(args)
     if not res.success:
         raise SystemExit("dbt build failed: read the messages above (a failing test names the model)")
