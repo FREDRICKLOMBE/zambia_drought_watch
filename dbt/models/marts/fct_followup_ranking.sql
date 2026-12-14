@@ -39,7 +39,8 @@ select
     c.ndp_stage,
     c.field_checks,
     c.sources as field_checks_sources,
-    'Final' as data_version,                -- the replay uses CHIRPS Final (methodology Section 4)
-    l.conditions_month_start as observed_through_month
+    l.observed_window_label,
+    l.data_version,
+    l.observed_through_date
 from levels l
 join {{ ref('alert_level_checks') }} c on c.level = l.level

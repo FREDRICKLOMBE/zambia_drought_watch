@@ -60,6 +60,12 @@ models:
               arguments: {values: [0, 1, 2, 3], quote: false}
       - name: issue_date
         data_tests: [not_null]
+      - name: observed_window_label
+        data_tests: [not_null]
+      - name: data_version
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['final', 'preliminary']}
 
   - name: fct_dekad_rainfall
     description: Dekad rainfall against the 1991-2020 median.
