@@ -161,6 +161,12 @@ def tables() -> dict[str, pd.DataFrame]:
             raise SystemExit("report_timeline.csv is from an older version: rerun `python -m zdw.timeline` "
                              "(with --include-drafts if your rows are still drafts), then load again")
         out["report_timeline"] = t[cols]
+    declared = config.REFERENCE / "declared_districts_2024.csv"
+    if declared.exists() and "districts" in out:
+        d = pd.read_csv(declared, dtype=str, keep_default_na=False)
+        d = d.merge(out["districts"][["district_id", "district_name"]], on="district_name", how="inner")
+        d["declared_affected"] = d["declared_affected"] == "yes"
+        out["declared_districts_2024"] = d[["district_id", "declared_affected", "people_in_need_class"]]
     if (P / "report_lead_times.csv").exists():
         lt = pd.read_csv(P / "report_lead_times.csv")
         out["report_lead_times"] = lt[["district_id", "first_report_date", "first_report_id", "named_as",
@@ -173,7 +179,7 @@ def tables() -> dict[str, pd.DataFrame]:
 LOAD_ORDER = ["districts", "rainfall_monthly", "rainfall_dekad", "rainfall_pentad",
               "indicators_monthly", "indicators_dekad", "onset_seasons",
               "backtest_predictions", "replay_2023_24", "nino34_monthly",
-              "report_timeline", "report_lead_times"]
+              "report_timeline", "report_lead_times", "declared_districts_2024"]
 
 
 def load() -> None:

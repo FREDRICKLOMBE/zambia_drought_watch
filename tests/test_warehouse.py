@@ -11,6 +11,7 @@ DBT = Path(__file__).resolve().parents[1] / "dbt"
 
 def test_every_mart_is_exported_and_every_export_is_a_mart():
     marts = {p.stem for p in (DBT / "models" / "marts").glob("*.sql")}
+    marts |= {p.stem for p in (DBT / "seeds").glob("*.csv")}
     assert marts == set(warehouse.EXPORTS)
     assert len(set(warehouse.EXPORTS.values())) == len(warehouse.EXPORTS)
 
