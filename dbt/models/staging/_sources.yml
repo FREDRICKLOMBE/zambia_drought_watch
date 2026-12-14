@@ -17,3 +17,4 @@ sources:
       - name: nino34_monthly
       - name: report_timeline
       - name: report_lead_times
+      - name: declared_districts_2024

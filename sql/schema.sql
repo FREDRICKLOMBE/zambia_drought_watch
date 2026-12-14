@@ -197,3 +197,10 @@ CREATE TABLE IF NOT EXISTS zdw.report_lead_times (
     alert_lead_weeks              double precision,
     alert_lead_weeks_published    double precision
 );
+
+-- Weak validation label (methodology Section 8): districts declared drought-affected in 2023-24.
+CREATE TABLE IF NOT EXISTS zdw.declared_districts_2024 (
+    district_id           text PRIMARY KEY REFERENCES zdw.districts,
+    declared_affected     boolean NOT NULL,
+    people_in_need_class  text
+);

@@ -13,6 +13,9 @@
 | `enso_month.csv` | month | Niño 3.4 anomaly and phase (seasonal context) |
 | `report_timeline.csv` | included report | Impact and early-warning timeline; `is_draft = TRUE` rows are not checked yet |
 | `district_lead_times.csv` | district | First 2023–24 Watch / Warning / Alert, the first report naming the district or its province, and the lead time in weeks |
+| `followup_ranking.csv` | district and target month, every season | The ranked follow-up list: `priority_rank` within each alert date, the level, whether it escalated, the triggers and the proposed `field_checks` |
+| `alert_level_checks.csv` | alert level | The rule and proposed field checks for each level (for a legend or tooltip) |
+| `validation_2023_24.csv` | district | Declared drought-affected or not, and whether the Watch came before the declaration (`watch_outcome_by_declaration`: hit, miss, false alert, correct negative) |
 | `backtest_season_skill.csv` | test season | Why the model flag was dropped: hits, false alarms and Brier scores by season |
 
 ## Connecting the files in Tableau Public
@@ -30,6 +33,8 @@
 - **Dekad rainfall:** `pct_of_median` by dekad for a district and season.
 - **2023–24 timeline:** the first Watch, Warning and Alert dates, against the early warnings, the reported onset of the dry spell, the first impact reports and the 29 February 2024 declaration.
 - **Lead times:** `watch_lead_weeks_published` and `watch_lead_weeks` by district, with a reference line at zero (positive = the alert came first).
+- **Follow-up list:** a table from `followup_ranking.csv`, filtered to one `issue_date`, sorted by `priority_rank`, showing district, province, level, change from last month, triggers and field checks. Use the same month filter as the alert map.
+- **Validation:** a map coloured by `watch_outcome_by_declaration` from `validation_2023_24.csv`, with the hits, misses and false alerts counted beside it.
 - **Model results:** share of months flagged and Brier score against climatology by season, to show why the model is context only.
 
 ## Labelling rules (methodology Section 7)

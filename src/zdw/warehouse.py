@@ -43,6 +43,9 @@ EXPORTS = {
     "fct_report_timeline": "report_timeline",
     "fct_district_lead_times": "district_lead_times",
     "fct_backtest_season_skill": "backtest_season_skill",
+    "fct_followup_ranking": "followup_ranking",
+    "fct_validation_2023_24": "validation_2023_24",
+    "alert_level_checks": "alert_level_checks",
 }
 
 

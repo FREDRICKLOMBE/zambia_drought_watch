@@ -263,6 +263,8 @@ python -m zdw.timeline
 
 It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_summary.md` to `data/processed/`. Rows still marked `coder = Claude (draft)` are left out until a person has checked them. To see provisional numbers before then, run `python -m zdw.timeline --include-drafts`; the summary is then marked provisional.
 
+To score the 2023–24 replay against the 84 districts the government declared drought-affected (methodology Section 8), run `python -m zdw.validation`. It writes `validation_2023_24.csv` and `validation_summary.md` to `data/processed/`.
+
 ### Stage 5: data warehouse and dashboard files
 
 The warehouse is a dbt project in `dbt/`, on top of the PostgreSQL tables from `python -m zdw.db load`. It has three layers, each in its own schema:
@@ -271,7 +273,7 @@ The warehouse is a dbt project in `dbt/`, on top of the PostgreSQL tables from `
 | --- | --- | --- |
 | Staging | `zdw_staging` | One view per loaded table, with consistent names and types |
 | Intermediate | `zdw_intermediate` | Niño 3.4 anomalies, and the alert level for every district and month of every season |
-| Marts | `zdw_marts` | Dashboard-ready tables: districts, monthly conditions, alert levels, dekad rainfall, onset, reports, lead times, backtest skill |
+| Marts | `zdw_marts` | Dashboard-ready tables: districts, monthly conditions, alert levels, the ranked follow-up list with field checks, validation against the declared districts, dekad rainfall, onset, reports, lead times, backtest skill |
 
 dbt comes with `requirements.txt`. If you installed the requirements before this stage, run `pip install -r requirements.txt` again in the `zdw` environment. Then, after `python -m zdw.db load` (and `python -m zdw.timeline` for the report tables):
 

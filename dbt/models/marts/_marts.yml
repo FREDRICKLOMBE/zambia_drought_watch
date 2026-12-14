@@ -103,3 +103,30 @@ models:
     columns:
       - name: season
         data_tests: [unique, not_null]
+
+  - name: fct_followup_ranking
+    description: >
+      Ranked follow-up list for every alert date and season, with the field checks proposed for each
+      level. The checks are working proposals until checked against Zambia's National Drought Plan.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, target_month_start]}
+    columns:
+      - name: priority_rank
+        data_tests: [not_null]
+      - name: field_checks
+        data_tests: [not_null]
+      - name: change_from_last_month
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['first alert date of the season', 'escalated', 'eased', 'unchanged']}
+
+  - name: fct_validation_2023_24
+    description: 2023-24 alerts against the districts declared drought-affected (weak label).
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+      - name: watch_outcome_by_declaration
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['hit', 'miss', 'false alert', 'correct negative']}

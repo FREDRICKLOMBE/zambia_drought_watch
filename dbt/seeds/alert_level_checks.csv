@@ -1,0 +1,5 @@
+level,level_rank,rule,field_checks,status
+None,0,No Watch condition,No field action,methodology Section 7
+Watch,1,Three-month total below the 20th percentile,Review crop-condition reports; confirm with district agriculture officers,"working proposal (methodology Section 7), not yet checked against the National Drought Plan 2018"
+Warning,2,"Any one of: three-month total below the 10th percentile; two or more consecutive months below the 20th percentile; a Dec-Feb dry spell of 20+ days",Field crop and pasture checks; fodder stock checks; water-point level readings,"working proposal (methodology Section 7), not yet checked against the National Drought Plan 2018"
+Alert,3,Two or more of the Warning conditions at the same time,Prioritised visits from the ranked list; escalation to district disaster committees,"working proposal (methodology Section 7), not yet checked against the National Drought Plan 2018"

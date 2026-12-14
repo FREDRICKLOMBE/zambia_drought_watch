@@ -8,6 +8,7 @@ profile: zdw
 model-paths: ["models"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
+seed-paths: ["seeds"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
@@ -31,3 +32,10 @@ models:
     marts:
       +materialized: table
       +schema: zdw_marts
+
+seeds:
+  zdw:
+    +schema: zdw_marts
+    alert_level_checks:
+      +column_types:
+        level_rank: integer
