@@ -75,7 +75,7 @@ Fill these in after reading the report.
 | `impact_food_security` | `yes`, `no`, or blank | Food insecurity, IPC phases, or people in need of food assistance. |
 | `period_start`, `period_end` | dates | The period the report covers. If it gives only a month, use the first and last day of that month. |
 | `date_type` | `publication` or `onset` | `onset` if the report states when the impact began; otherwise `publication`. |
-| `reported_onset_date` | date | Required when `date_type` is `onset`: when the report says the impact began. |
+| `reported_onset_date` | date | Required when `date_type` is `onset`: when the report says the impact began. If it gives only part of a month, use the start of that dekad: "early January" is the 1st, "mid-January" the 11th, "late January" the 21st. |
 | `key_facts` | text | Short notes **in your own words and numbers**, for example "6.6 million people in need; 84 districts affected". Do not paste passages from the report. |
 | `coder`, `coded_on` | initials, date | Who coded the row, and when. |
 
