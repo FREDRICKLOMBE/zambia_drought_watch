@@ -10,8 +10,8 @@ Reports: the 20 impact-list reports checked by a person (coder FL). Each is comp
 - **It persisted longest where it started.** Western districts spent a median of 6 of the 7 months below P20, Southern 5; Northern and Luapula 2. Every district fell below P20 at some point, and 112 of 116 below P10.
 - **The Upper Zambezi above Kariba was dry early:** below P20 visible from 3 December 2023 and below P10 from 3 February 2024, 6 of 7 months below P20.
 - **The rainfall deficit led every sector's reports.** The first crop, food-security and water reports (4 March 2024, just after the 29 February declaration) came about 4 weeks after the deficit became visible nationally (median 3 February). The first livestock and pasture reports (early April) named south-western districts whose deficit had been visible since 3 December, about 17 weeks earlier. Across all reports, the deficit was visible a median of 13 weeks (crops, water) to 17–18 weeks (livestock, pasture) before publication.
-- **Water reports trail the catchment by most:** a median of 20.6 weeks after the Upper Zambezi deficit became visible.
-- **Reports that state an onset agree with the rainfall:** the earliest stated onsets are mid-January (R016, R039: crops) and 20–21 January (R002, R031: dry spells; R023: water), when most of the south and west was already below P20.
+- **Water reports trail the catchment by most:** a median of 21.0 weeks after the Upper Zambezi deficit became visible.
+- **Reports that state an onset agree with the rainfall:** the earliest stated onsets are mid-January (R016, R039: crops) and 20–21 January (R002, R031: dry spells; R023: maize and water), when most of the south and west was already below P20.
 
 ## When and where the deficit emerged (cropland rainfall)
 
@@ -53,13 +53,13 @@ Weeks = report publication date minus the median date the deficit became visible
 
 | Sector | Series | Reports | Sub-national | First report | Earliest stated onset | Weeks before first report | Median weeks before reports |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Crops (maize) | cropland rainfall | 17 | 7 | 2024-03-04 (R039) | 2024-01-11 | 4.3 | 13.0 |
+| Crops (maize) | cropland rainfall | 18 | 7 | 2024-03-04 (R039) | 2024-01-11 | 4.3 | 12.8 |
 | Food security | cropland rainfall | 17 | 8 | 2024-03-04 (R038) | 2024-01-11 | 4.3 | 13.9 |
 | Livestock | whole-district rainfall | 5 | 3 | 2024-04-03 (R030) | - | 17.4 | 17.6 |
 | Pasture | whole-district rainfall | 5 | 4 | 2024-04-02 (R031) | 2024-01-20 | 17.3 | 17.3 |
-| Water | whole-district rainfall | 13 | 6 | 2024-03-04 (R038) | 2024-01-20 | 4.3 | 13.0 |
+| Water | whole-district rainfall | 14 | 7 | 2024-03-04 (R038) | 2024-01-11 | 4.3 | 13.4 |
 
-Water reports against the catchment: the catchment deficit was visible a median of 20.6 weeks before the water reports.
+Water reports against the catchment: the catchment deficit was visible a median of 21.0 weeks before the water reports.
 
 ## Limits
 
