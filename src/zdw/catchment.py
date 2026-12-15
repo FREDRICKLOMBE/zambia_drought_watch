@@ -11,7 +11,7 @@ near the wall with the largest upstream area) and every basin upstream of it, tr
 with NEXT_DOWN. The area is checked against a plausible range.
 
 Usage (in order):
-  python -m zdw.catchment boundary            # HydroBASINS Africa (one zip), catchment polygon
+  python -m zdw.catchment boundary            # HydroBASINS Africa level 6 (18 MB zip), catchment polygon
   python -m zdw.catchment download --start 1990-10 --end 2026-10
                                               # CHIRPS monthly Final, rainy-season months,
                                               # clipped to the catchment's box
@@ -96,7 +96,8 @@ def boundary() -> None:
     from .manifest import fetch, record
     dest = RAW_DIR / Path(config.HYDROBASINS_AFRICA_URL).name
     if not dest.exists():
-        log.info("downloading HydroBASINS Africa (all levels, one zip): %s", config.HYDROBASINS_AFRICA_URL)
+        log.info("downloading HydroBASINS Africa, level %d (18 MB): %s", config.HYDROBASINS_LEVEL,
+                 config.HYDROBASINS_AFRICA_URL)
         fetch(config.HYDROBASINS_AFRICA_URL, dest)
         record("HydroBASINS Africa v1c (standard)", config.HYDROBASINS_AFRICA_URL, dest,
                "HydroSHEDS licence; level 6 used")

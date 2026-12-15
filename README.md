@@ -288,7 +288,7 @@ To score the 2023–24 replay against the 84 districts the government declared d
 
 ### Upper Zambezi catchment (water-supply context)
 
-Rainfall upstream of Lake Kariba, most of it outside Zambia, as context for water checks (methodology Section 1). It needs two downloads: HydroBASINS for Africa (one zip, all levels; free under the HydroSHEDS licence) and CHIRPS monthly for the catchment's box (rainy-season months from October 1990, about 250 files of a few MB each).
+Rainfall upstream of Lake Kariba, most of it outside Zambia, as context for water checks (methodology Section 1). It needs two downloads: HydroBASINS for Africa at level 6 (one 18 MB zip; free under the HydroSHEDS licence) and CHIRPS monthly for the catchment's box (253 rainy-season months from October 1990 to October 2026, 3.6–5.6 MB each, about 1.2 GB in all). Only the catchment's box of each CHIRPS file is kept on disk, so the saved files are much smaller.
 
 ```
 python -m zdw.catchment boundary
