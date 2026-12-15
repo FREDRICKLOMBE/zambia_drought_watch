@@ -290,6 +290,8 @@ The dashboard must:
 - **Codebook and checks:** `docs/report_coding.md` defines every column and its allowed values. `python -m zdw.reports check` enforces them.
 - **Weak validation label:** the official list of drought-declared districts. Published counts differ between sources (for example, 84 of 116, 84 of 117, and 89). **List used:** the 84 of 116 districts shown as affected on the "People in need of humanitarian support" map in the DMMU Food Security Drought Response Plan (April 2024, page 3; report R002), read from the map's vector colours and stored in `data/reference/declared_districts_2024.csv`. It is used because it is the government's own list, it matches the 84 of 116 quoted by most reports, and its 84 districts lie in the 8 provinces the government named. `python -m zdw.validation` scores each alert level against it (hits, misses, false alerts, probability of detection, false alarm ratio), at the declaration and at the end of the season.
 
+- **Impacts by sector (`python -m zdw.impacts`):** for each checked impact report and each sector it reports (crops, food security, livestock, pasture, water), the deficit in the report's own area (districts named; otherwise the provinces named; otherwise all districts) is compared with the report's publication date. Crop and food-security reports use the cropland-weighted series, livestock, pasture and water the whole-district series (Section 7), and water reports also the Upper Zambezi catchment above Kariba (Section 1). The same run gives, per district and province, the first month below P20 and P10 and how long the deficit lasted. Results: `docs/results/stage5b_impacts.md`.
+
 ## 9. Lead-time measurement (2023–24 replay)
 
 For each district and alert level:

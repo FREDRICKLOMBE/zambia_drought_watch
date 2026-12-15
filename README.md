@@ -284,6 +284,8 @@ python -m zdw.timeline
 
 It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_summary.md` to `data/processed/`. Rows still marked `coder = Claude (draft)` are left out until a person has checked them. To see provisional numbers before then, run `python -m zdw.timeline --include-drafts`; the summary is then marked provisional.
 
+To see when and where the 2023–24 deficits emerged and compare them, sector by sector, with the checked impact reports (crops, food security, livestock, pasture, water; methodology Section 8), run `python -m zdw.impacts`. It writes `deficit_districts_2023_24.csv`, `deficit_provinces_2023_24.csv`, `impact_sectors_2023_24.csv` and `impact_sectors_2023_24.md` to `data/processed/`; run `python -m zdw.catchment series` first so water reports are also compared with the Upper Zambezi catchment. Results: `docs/results/stage5b_impacts.md`.
+
 To score the 2023–24 replay against the 84 districts the government declared drought-affected (methodology Section 8), run `python -m zdw.validation`. It writes `validation_2023_24.csv` and `validation_summary.md` to `data/processed/`.
 
 ### Upper Zambezi catchment (water-supply context)
