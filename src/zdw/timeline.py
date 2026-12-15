@@ -190,9 +190,14 @@ def summary(timeline: pd.DataFrame, dl: pd.DataFrame, include_drafts: bool) -> s
         for _, r in by.iterrows():
             lines.append(f"| {r['province']} | {r['districts']} | {r['first_report']} | {f(r['lead'])} "
                          f"| {r['first_published']} | {f(r['lead_pub'])} |")
+    named = {x.lower() for v in timeline.loc[timeline["list"] == "impact", "districts_named"]
+             for x in split_names(v)}
+    n_named = int(dl["district_name"].astype(str).str.lower().isin(named).sum()) if len(dl) else 0
+    where = (f"{n_named} districts are named directly in a report; the first report for every district "
+             "still comes from a province mention, because province-level reports came first"
+             if n_named else "No report names districts yet, so district lead times rest on province mentions")
     lines += ["", "Notes: most reports give only a publication date, so report dates lag the impacts "
-              "they describe. No report names districts yet, so district lead times rest on province "
-              "mentions. Alert levels come from observed rainfall only (methodology Section 7)."]
+              f"they describe. {where}. Alert levels come from observed rainfall only (methodology Section 7)."]
     return "\n".join(lines) + "\n"
 
 

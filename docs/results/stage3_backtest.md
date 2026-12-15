@@ -1,6 +1,6 @@
 # Stage 3 results: backtest and 2023–24 replay
 
-> **Update (December 2026):** the alert levels now use observed rainfall only (methodology Section 7), following recommendation 2 below. The replay lead times in this file use the old levels; rerun `python -m zdw.evaluate` for the current ones in `backtest_summary.md`.
+> **Update (December 2026):** the alert levels now use observed rainfall only (methodology Section 7), following recommendation 2 below. The 2023–24 replay section was rerun with these levels on 15 December 2026; the backtest sections are unchanged.
 
 First run: December 2026, CHIRPS v3 Final data to October 2026, 116 districts. Produced by `python -m zdw.backtest`; the raw outputs are in `data/processed/backtest_*.csv` and `replay_*.csv` (not committed).
 
@@ -30,19 +30,17 @@ Model F1 and Brier skill score (BSS) with 95% intervals from a bootstrap over wh
 
 ## 2023–24 replay
 
-Alerts issued on the 3rd of each month from October 2023 to April 2024, using observed conditions at the end of the previous month (1991–2020 base) and the model flag from the 2023–24 fold. Weeks are before the national drought emergency declared on 29 February 2024 (negative = after).
+Alerts issued on the 3rd of each month from October 2023 to April 2024, using observed conditions at the end of the previous month (1991–2020 base). Levels come from observed rainfall only (methodology Section 7); the model risk from the 2023–24 fold is kept as context and does not change them. Weeks are before the national drought emergency declared on 29 February 2024 (negative = after). Rerun 15 December 2026 (`python -m zdw.evaluate`).
 
 | Level | Districts reaching it | Before the declaration | Median weeks before |
 | --- | --- | --- | --- |
-| Watch (any trigger) | 116 | 116 | 21.3 |
-| **Watch from the observed deficit only** | 116 | **63** | **3.7** |
+| Watch | 116 | 63 | 3.7 |
 | Warning | 112 | 41 | −0.4 |
-| Alert | 112 | 41 | −0.4 |
+| Alert | 101 | 19 | −0.4 |
 
-- The Watch lead of 21 weeks is an artefact: the model flag was on almost everywhere from October.
-- **The informative result is the observed deficit:** in 63 of 116 districts, a three-month (or season-to-date) total below the 20th percentile was visible before the declaration, a median of 3.7 weeks ahead.
-- Warning conditions (below the 10th percentile, two months below P20, or a 20-day December–February dry spell) appeared around the declaration (median 0.4 weeks after), before it in 41 districts. Alerts are issued monthly, so February's dry spell first shows in the alert of 3 March; a dashboard that updates with each pentad would show it earlier.
-- Because the model flag is almost always on, Alert is in practice the same as Warning.
+- **Watch:** in 63 of 116 districts a three-month (or season-to-date) total below the 20th percentile was visible before the declaration, a median of 3.7 weeks ahead. The first levels were issued on 3 November 2023, straight at Warning, in five Western districts (Sioma, Shangombo, Nalolo, Sikongo, Mongu), whose October rain was already below the 10th percentile; the same five reached Alert on 3 December. Southern followed with the 3 December alerts.
+- **Warning** conditions (below P10, two months below P20, or a 20-day December–February dry spell) appeared around the declaration, before it in 41 districts. Alerts are issued monthly, so February's dry spell first shows in the alert of 3 March; a dashboard that updates with each pentad would show it earlier.
+- **Alert** (two or more Warning conditions) was reached in 101 districts, 19 before the declaration. With the old levels, which let the model flag raise the level, Alert matched Warning almost everywhere; with observed-only levels it now separates the most severe districts.
 
 ## Reliability
 
