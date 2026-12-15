@@ -293,6 +293,22 @@ def run_fold(S: int, monthly, dekads, pentads, prelim=None) -> tuple[pd.DataFram
 def run_fold_variants(S: int, monthly, dekads, pentads, prelim=None, variants=("rainfall",),
                       locations=None, nino=None) -> tuple[dict, dict]:
     """Every requested model variant for one test season, sharing the fold's features."""
+    rows = fold_rows(S, monthly, dekads, pentads, prelim,
+                     locations if any(v != "rainfall" for v in variants) else None,
+                     nino if "enso" in variants else None)
+    tests, infos = {}, {}
+    for v in variants:
+        tests[v], infos[v] = fit_predict(S, rows, VARIANTS[v], v)
+    return tests, infos
+
+
+def fold_rows(S: int, monthly, dekads, pentads, prelim=None, locations=None, nino=None) -> pd.DataFrame:
+    """Labelled feature rows for every training season and test season S of one fold.
+
+    Thresholds come from the seasons before S only; month T-1 uses Preliminary data
+    where all of its pentads are archived. Location and ENSO features are added when
+    locations or nino are given.
+    """
     base = ind.Base(config.FIRST_TRAIN_SEASON, S - 1, by="season")
     mi, di, wide, thr = fold_tables(monthly, dekads, pentads, base)
     districts = sorted(monthly["district_id"].unique())
@@ -318,12 +334,7 @@ def run_fold_variants(S: int, monthly, dekads, pentads, prelim=None, variants=("
             keep = ~((rows["season"] == S) & rows["month"].isin(pd.concat(parts)["month"].unique()))
             rows = pd.concat([rows[keep]] + parts, ignore_index=True)
 
-    rows = add_extensions(rows, locations if any(v != "rainfall" for v in variants) else None,
-                          enso_anomalies(nino, S) if "enso" in variants else None)
-    tests, infos = {}, {}
-    for v in variants:
-        tests[v], infos[v] = fit_predict(S, rows, VARIANTS[v], v)
-    return tests, infos
+    return add_extensions(rows, locations, enso_anomalies(nino, S) if nino is not None else None)
 
 
 def fit_predict(S: int, rows: pd.DataFrame, feats: list[str], variant: str) -> tuple[pd.DataFrame, dict]:

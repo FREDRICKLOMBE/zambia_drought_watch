@@ -222,6 +222,8 @@ This plan is written before Stage 3c is built or run, so the results cannot shap
 
 **Limits.** There are only 25 test seasons, and few of them had a strong El Niño or La Niña in December–March (the count will be reported). The intervals may be wide. A null result can mean too few seasons, not no effect.
 
+**Result (December 2026).** Neither test passed. On December–March targets, 3c-B's Brier skill score was 0.007 (95% CI −0.021 to 0.038), and adding ENSO changed it by 0.0015 (−0.024 to 0.029). As the plan decides, ENSO-only models are dropped. See `docs/results/stage3c_enso_logistic.md`.
+
 ## 7. Alert levels (proposed)
 
 The levels use observed rainfall only. The backtest (Stage 3) and the Niño 3.4 extension (Stage 3b) found no skill in the one-month-ahead model flag: it was on in about 95% of district-months, and adding Niño 3.4 made it worse. So the model no longer sets any level. Its risk and the Niño 3.4 anomaly are shown beside the levels as context.
