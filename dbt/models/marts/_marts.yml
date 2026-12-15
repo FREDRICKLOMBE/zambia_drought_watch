@@ -162,3 +162,41 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['below P10', 'below P20', 'not below P20']}
+
+  - name: fct_deficit_emergence_2023_24
+    description: Per district and series, when the 2023-24 deficit first showed and how long it lasted (zdw.impacts).
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [district_id, series]}
+    columns:
+      - name: series
+        data_tests:
+          - accepted_values:
+              arguments: {values: [crop, area]}
+      - name: months_below_p20
+        data_tests: [not_null]
+
+  - name: fct_province_deficit_2023_24
+    description: Province by month, share of districts below P20 and P10, October 2023 to April 2024.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [series, province, month_start]}
+
+  - name: fct_impact_sectors_2023_24
+    description: Each checked impact report, per sector, against the deficit in its own area.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [report_id, sector]}
+    columns:
+      - name: sector
+        data_tests:
+          - accepted_values:
+              arguments: {values: [crops, food_security, livestock, pasture, water]}
+
+  - name: fct_timeline_2023_24
+    description: One row per 2023-24 event for the timeline sheet (warnings, rainfall levels, catchment, impacts, declaration).
+    columns:
+      - name: event_date
+        data_tests: [not_null]
+      - name: track
+        data_tests: [not_null]

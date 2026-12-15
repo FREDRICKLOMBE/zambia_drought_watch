@@ -5,6 +5,10 @@ data/*
 !data/download_manifest.csv
 # Hand-built reference tables are small and cannot be regenerated, so they are committed
 !data/reference/
+# The Tableau workbook is a deliverable, so it is committed; the CSVs beside it are generated
+!data/tableau/
+data/tableau/*
+!data/tableau/zambia_drought_watch_dashboard.twb
 *.tif
 *.tiff
 *.nc

@@ -180,6 +180,29 @@ def tables() -> dict[str, pd.DataFrame]:
             "catchment_id", "month_start", "season", "window_type", "monthly_mm", "obs_total_mm",
             "p20_mm", "p10_mm", "n_base", "percentile_rank", "spi3", "below_p20", "below_p10",
             "deficit_duration_months", "valid_share", "data_version", "base_period"]]
+    # 2023-24 deficit emergence and impacts by sector, if zdw.impacts has been run
+    if (P / "deficit_districts_2023_24.csv").exists():
+        d = pd.read_csv(P / "deficit_districts_2023_24.csv", dtype={"district_id": str})
+        for c in ("first_p20_month", "first_p10_month"):
+            d[c] = pd.to_datetime(d[c] + "-01", errors="coerce").dt.date
+        out["deficit_districts_2023_24"] = d[[
+            "district_id", "series", "first_p20_month", "first_p20_visible", "first_p10_month",
+            "first_p10_visible", "months_below_p20", "longest_run_p20", "months_below_p10"]]
+    if (P / "deficit_provinces_2023_24.csv").exists():
+        d = pd.read_csv(P / "deficit_provinces_2023_24.csv")
+        d["month_start"] = pd.to_datetime(d["period"] + "-01").dt.date
+        out["deficit_provinces_2023_24"] = d[[
+            "series", "province", "month_start", "districts", "below_p20", "below_p10", "share_p20", "share_p10"]]
+    if (P / "impact_sectors_2023_24.csv").exists():
+        d = pd.read_csv(P / "impact_sectors_2023_24.csv", dtype=str, keep_default_na=False)
+        for c in ("catchment_first_p20_visible", "weeks_catchment_before_report"):
+            if c not in d:
+                d[c] = ""
+        out["impact_sectors_2023_24"] = d[[
+            "report_id", "sector", "source_org", "geographic_level", "area", "area_districts", "published",
+            "reported_onset", "series", "deficit_first_visible", "deficit_median_visible",
+            "share_below_p20_by_report", "median_months_below_p20", "weeks_deficit_before_report",
+            "catchment_first_p20_visible", "weeks_catchment_before_report"]]
     declared = config.REFERENCE / "declared_districts_2024.csv"
     if declared.exists() and "districts" in out:
         d = pd.read_csv(declared, dtype=str, keep_default_na=False)
@@ -199,7 +222,8 @@ LOAD_ORDER = ["districts", "rainfall_monthly", "rainfall_dekad", "rainfall_penta
               "indicators_monthly", "indicators_monthly_area", "indicators_dekad", "onset_seasons",
               "backtest_predictions", "replay_2023_24", "nino34_monthly",
               "report_timeline", "report_lead_times", "declared_districts_2024",
-              "catchment_monthly"]
+              "catchment_monthly", "deficit_districts_2023_24", "deficit_provinces_2023_24",
+              "impact_sectors_2023_24"]
 
 
 def load() -> None:

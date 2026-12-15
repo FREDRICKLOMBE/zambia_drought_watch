@@ -47,6 +47,10 @@ EXPORTS = {
     "fct_validation_2023_24": "validation_2023_24",
     "alert_level_checks": "alert_level_checks",
     "fct_catchment_month": "catchment_month",
+    "fct_deficit_emergence_2023_24": "deficit_emergence_2023_24",
+    "fct_province_deficit_2023_24": "province_deficit_2023_24",
+    "fct_impact_sectors_2023_24": "impact_sectors_2023_24",
+    "fct_timeline_2023_24": "timeline_2023_24",
 }
 
 

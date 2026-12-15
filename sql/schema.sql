@@ -236,3 +236,49 @@ CREATE TABLE IF NOT EXISTS zdw.catchment_monthly (
     base_period              text NOT NULL,
     PRIMARY KEY (catchment_id, month_start)
 );
+
+-- 2023-24 deficit emergence and the impact comparison by sector (python -m zdw.impacts).
+CREATE TABLE IF NOT EXISTS zdw.deficit_districts_2023_24 (
+    district_id         text NOT NULL REFERENCES zdw.districts,
+    series              text NOT NULL,      -- crop (cropland-weighted) or area (whole district)
+    first_p20_month     date,
+    first_p20_visible   date,               -- alert date: the 3rd of the following month
+    first_p10_month     date,
+    first_p10_visible   date,
+    months_below_p20    integer NOT NULL,
+    longest_run_p20     integer NOT NULL,
+    months_below_p10    integer NOT NULL,
+    PRIMARY KEY (district_id, series)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.deficit_provinces_2023_24 (
+    series        text NOT NULL,
+    province      text NOT NULL,
+    month_start   date NOT NULL,
+    districts     integer NOT NULL,
+    below_p20     integer NOT NULL,
+    below_p10     integer NOT NULL,
+    share_p20     double precision NOT NULL,
+    share_p10     double precision NOT NULL,
+    PRIMARY KEY (series, province, month_start)
+);
+
+CREATE TABLE IF NOT EXISTS zdw.impact_sectors_2023_24 (
+    report_id                      text NOT NULL,
+    sector                         text NOT NULL,   -- crops, food_security, livestock, pasture, water
+    source_org                     text,
+    geographic_level               text,
+    area                           text,
+    area_districts                 integer,
+    published                      date,
+    reported_onset                 date,
+    series                         text,
+    deficit_first_visible          date,
+    deficit_median_visible         date,
+    share_below_p20_by_report      double precision,
+    median_months_below_p20        double precision,
+    weeks_deficit_before_report    double precision,
+    catchment_first_p20_visible    date,
+    weeks_catchment_before_report  double precision,
+    PRIMARY KEY (report_id, sector)
+);

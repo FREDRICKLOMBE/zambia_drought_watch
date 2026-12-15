@@ -1,0 +1,30 @@
+# Runs the Python tests and checks that the dbt project parses, on every push and pull request.
+# No data or database is needed: the tests use small synthetic tables.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: dbt parse
+        working-directory: dbt
+        env:
+          POSTGRES_USER: ci
+          DBT_PROFILES_DIR: .
+        run: dbt parse
