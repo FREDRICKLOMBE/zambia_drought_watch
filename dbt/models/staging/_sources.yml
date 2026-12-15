@@ -20,3 +20,6 @@ sources:
       - name: report_lead_times
       - name: declared_districts_2024
       - name: catchment_monthly
+      - name: deficit_districts_2023_24
+      - name: deficit_provinces_2023_24
+      - name: impact_sectors_2023_24

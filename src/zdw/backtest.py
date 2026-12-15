@@ -153,7 +153,7 @@ def features(targets: pd.DataFrame, wide: pd.DataFrame, mi: pd.DataFrame, di: pd
             "onset_status", "onset_delay_days", "dry_spell_days", "current_dry_run_days",
             "p20_mm", "p10_mm", "below_p10", "dry_spell_decfeb_days"]
     k = mi.set_index(["district_id", "year", "month"])[cols]
-    t = t.join(k, on=["district_id", "m1_year", "m1_month"], rsuffix="_m1")
+    t = t.join(k, on=["district_id", "m1_year", "m1_month"])  # no overlapping columns
     t = t.rename(columns={"p20_mm": "p20_obs_m1_mm", "p10_mm": "p10_obs_m1_mm"})
     t["onset_confirmed"] = (t["onset_status"] == "confirmed").astype(float)
     t["below_p20"] = t["below_p20"].astype(float)

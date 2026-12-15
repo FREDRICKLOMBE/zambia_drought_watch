@@ -16,7 +16,7 @@ The detailed rules for thresholds, data versions, evaluation, alert levels, and 
 
 ## Objectives
 
-- **Identify districts under rainfall stress.** Use the latest available CHIRPS estimates to compare each district’s rolling three-month rainfall total with its own historical totals for the same ending month. Map the severity and duration of deficits so field teams can prioritize checks on crops, pasture, and water sources.
+- **Identify districts under rainfall stress.** Use the latest available CHIRPS estimates to compare each district’s rolling three-month rainfall total with its own historical totals for the same ending month (for windows ending in October and November, which fall mostly in the dry season, the season-to-date total is used instead; methodology Section 3). Map the severity and duration of deficits so field teams can prioritize checks on crops, pasture, and water sources.
 - **Connect the 2023–24 drought to documented impacts.** Reconstruct when and where rainfall deficits emerged and persisted. Compare the timeline with published reports of maize losses, livestock deaths, pasture deterioration, and falling water levels. Record each report’s geographic coverage and reporting period.
 - **Test whether earlier warnings are possible.** Evaluate a one-month-ahead flag for rainfall below the district’s historical 20th percentile for the target calendar month. Backtest season by season, training only on earlier seasons and using data available at each simulated alert date. Compare with persistence and climatology baselines and report lead time, missed events, and false alerts.
 - **Turn alerts into preparedness actions.** Build a Tableau dashboard with a national map, province and district filters, rainfall trends, and a ranked list for follow-up. Show the observation date, label observed deficits and predicted risk, and pair alert levels with proposed checks on crop conditions, fodder stocks, and water-point levels. Replay the 2023–24 season to show when those checks would have been triggered.
@@ -25,7 +25,7 @@ The detailed rules for thresholds, data versions, evaluation, alert levels, and 
 
 | Source | Use |
 | --- | --- |
-| [CHIRPS v3](https://chc.ucsb.edu/data/chirps3) | Monthly, dekadal, and pentadal gridded rainfall: Final for the historical baseline and case study; Preliminary for the latest month and for alert simulation. CC BY 4.0 |
+| [CHIRPS v3](https://chc.ucsb.edu/data/chirps3) | Monthly, dekadal, and pentadal gridded rainfall: Final for the historical baseline and case study; Preliminary for the current season. Archived Preliminary data does not exist for past seasons, so the backtest and the 2023–24 replay use Final data as a stand-in (methodology Section 4). CC BY 4.0 |
 | [geoBoundaries Zambia ADM2](https://www.geoboundaries.org/api/current/gbOpen/ZMB/ADM2/) | Fixed 2020 district boundaries from GRID3 and Zambia’s Office of the Surveyor General (116 districts; source updated January 2023). CC BY 4.0 |
 | [geoBoundaries Zambia ADM1](https://www.geoboundaries.org/api/current/gbOpen/ZMB/ADM1/) | Province boundaries, joined to districts for the province filter |
 | [FAO Zambia drought case study](https://www.fao.org/in-action/drought-portal/preparedness/vulnerability-and-impact-assessment/national-case-studies/zambia/) | Context on drought and documented agricultural impacts, including the national emergency declared on 29 February 2024 |
@@ -33,11 +33,11 @@ The detailed rules for thresholds, data versions, evaluation, alert levels, and 
 | [ESA WorldCover](https://esa-worldcover.org/) | Cropland mask for cropland-weighted district rainfall |
 | [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins) | Upper Zambezi catchment above Lake Kariba, for a contextual water-supply rainfall series |
 | [NOAA Niño 3.4 index](https://psl.noaa.gov/data/timeseries/monthly/NINO34/) | Optional extension predictor, reported separately from the rainfall-only model |
-| Zambia Drought Management System (ZADMS) | Existing national drought monitoring tool, used as a reference point when comparing alerts |
+| Zambia Drought Management System (ZADMS) | Existing national drought monitoring tool, as a reference point. Not compared yet: its alert history is not openly available |
 
 ### Data citation
 
-- Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3) Data Repository (2025). https://doi.org/10.15780/G2JQ0P. Data accessed on [DATE].
+- Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3) Data Repository (2025). https://doi.org/10.15780/G2JQ0P. Data accessed 9–12 December 2026 (Final), with Preliminary pentads updated through December 2026 (`data/download_manifest.csv` records every file and date).
 - Funk, C., et al. (2026). *Scientific Data* 13, 718. https://doi.org/10.1038/s41597-026-07096-4
 - geoBoundaries, Zambia ADM1 and ADM2 (gbOpen). Source: GRID3 and Office of the Surveyor General, Zambia.
 
@@ -65,9 +65,9 @@ Python will handle data ingestion, web scraping, spatial aggregation, statistics
 
 | Area | Tools |
 | --- | --- |
-| Raster and spatial processing | Python, xarray, rioxarray, geopandas, rasterstats (zonal statistics) |
+| Raster and spatial processing | Python, rasterio, geopandas, shapely (exact cell-coverage weights in place of zonal statistics) |
 | Storage and analytical queries | PostgreSQL (optionally PostGIS) |
-| Report collection | ReliefWeb API (JSON), requests, BeautifulSoup |
+| Report collection | ReliefWeb API (JSON) and requests. Report pages are not scraped: ReliefWeb's robots rules disallow automated search, so the API is used and report text is kept locally only (ReliefWeb terms) |
 | Modelling and evaluation | pandas, scikit-learn |
 | Visualisation | Tableau |
 | Version control and documentation | Git, GitHub |
@@ -91,7 +91,6 @@ docs/          methodology and data notes
 sql/           schema and analytical queries
 dbt/           data warehouse: staging, intermediate and mart models, with tests
 src/           Python pipeline (download, aggregation, scraping, modelling)
-notebooks/     exploration and evaluation
 data/          local data, not committed (see data/README.md)
 ```
 
@@ -105,7 +104,7 @@ The geospatial libraries (GDAL, rasterio, geopandas) install most reliably from 
 cd %USERPROFILE%\Documents
 git clone https://github.com/FREDRICKLOMBE/zambia_drought_watch.git
 cd zambia_drought_watch
-conda create -n zdw -c conda-forge python=3.12 geopandas rasterio shapely pandas numpy scipy xarray rioxarray netcdf4 rasterstats scikit-learn requests beautifulsoup4 psycopg2 sqlalchemy python-dotenv pytest git
+conda create -n zdw -c conda-forge python=3.12 geopandas rasterio shapely pandas numpy scipy scikit-learn requests psycopg2 python-dotenv pytest pyyaml git
 conda activate zdw
 pip install -e .
 copy .env.example .env
@@ -131,7 +130,9 @@ cp .env.example .env
 pytest
 ```
 
-All tests should pass. They use small synthetic data and need no internet.
+All tests should pass. They use small synthetic data and need no internet. GitHub runs them, and checks that the dbt project parses, on every push and pull request (`.github/workflows/tests.yml`).
+
+Tested with Python 3.12–3.13, pandas 3.0–3.1, numpy 2.5, geopandas 1.2, rasterio 1.5, scikit-learn 1.9–1.10, dbt-core 1.12 and PostgreSQL 16 (December 2026). `requirements.txt` keeps each package within the major version tested.
 
 ## Running the pipeline
 
@@ -286,6 +287,8 @@ It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_su
 
 To see when and where the 2023–24 deficits emerged and compare them, sector by sector, with the checked impact reports (crops, food security, livestock, pasture, water; methodology Section 8), run `python -m zdw.impacts`. It writes `deficit_districts_2023_24.csv`, `deficit_provinces_2023_24.csv`, `impact_sectors_2023_24.csv` and `impact_sectors_2023_24.md` to `data/processed/`; run `python -m zdw.catchment series` first so water reports are also compared with the Upper Zambezi catchment. Results: `docs/results/stage5b_impacts.md`.
 
+To follow one district through the 2023–24 season for a demo (its monthly alerts, triggers, field checks and the reports that name it), run `python -m zdw.demo --district Kalabo` after `zdw.impacts`. It writes `data/processed/demo_kalabo.md`; the committed copy is `docs/demo_kalabo.md`.
+
 To score the 2023–24 replay against the 84 districts the government declared drought-affected (methodology Section 8), run `python -m zdw.validation`. It writes `validation_2023_24.csv` and `validation_summary.md` to `data/processed/`.
 
 ### Upper Zambezi catchment (water-supply context)
@@ -312,9 +315,9 @@ The warehouse is a dbt project in `dbt/`, on top of the PostgreSQL tables from `
 | --- | --- | --- |
 | Staging | `zdw_staging` | One view per loaded table, with consistent names and types |
 | Intermediate | `zdw_intermediate` | Niño 3.4 anomalies, and the alert level for every district and month of every season |
-| Marts | `zdw_marts` | Dashboard-ready tables: districts, monthly conditions, alert levels, the ranked follow-up list with field checks, validation against the declared districts, dekad rainfall, onset, reports, lead times, backtest skill |
+| Marts | `zdw_marts` | Dashboard-ready tables: districts, monthly conditions, alert levels, the ranked follow-up list with field checks, validation against the declared districts, dekad rainfall, onset, reports, lead times, backtest skill, and the 2023–24 timeline, deficit emergence and impacts by sector |
 
-dbt comes with `requirements.txt`. If you installed the requirements before this stage, run `pip install -r requirements.txt` again in the `zdw` environment. Then, after `python -m zdw.db load` (and `python -m zdw.timeline` for the report tables):
+dbt comes with `requirements.txt`. If you installed the requirements before this stage, run `pip install -r requirements.txt` again in the `zdw` environment. Then, after `python -m zdw.db load` (and `python -m zdw.timeline` and `python -m zdw.impacts` for the report tables):
 
 ```
 python -m zdw.warehouse build

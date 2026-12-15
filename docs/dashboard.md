@@ -19,16 +19,23 @@
 | `catchment_month.csv` | rainy-season month | Upper Zambezi rainfall above Lake Kariba against its own 1991–2020 thresholds: context for water checks. Empty until `python -m zdw.catchment` has been run |
 | `catchment_upper_zambezi.geojson` | catchment | The catchment outline, for a context map |
 | `backtest_season_skill.csv` | test season | Why the model flag was dropped: hits, false alarms and Brier scores by season |
+| `timeline_2023_24.csv` | event | The 2023–24 timeline: early warnings naming Zambia, the number of districts at each level on each alert date, Upper Zambezi catchment months below P20/P10, impact reports by sector, and the declaration. `track` and `track_order` give the rows |
+| `province_deficit_2023_24.csv` | series, province and month | Share of each province's districts below P20 and P10, October 2023 to April 2024: where the deficit emerged and how it spread |
+| `deficit_emergence_2023_24.csv` | district and series | When the deficit first showed in each district (below P20, below P10), months below P20 and the longest run; `series` = `crop` or `area` |
+| `impact_sectors_2023_24.csv` | report and sector | Each checked impact report against the deficit in its own area: `weeks_deficit_before_report` (positive = rainfall showed first) |
 
 ## Connecting the files in Tableau Public
 
 1. **Connect → To a File → Spatial file**, and open `districts.geojson`.
 2. In the data source pane, **Add** a connection to a **Text file**, and open `alert_levels.csv`.
 3. Drag `alert_levels.csv` next to the GeoJSON so Tableau draws a relationship, and relate them on `district_id`.
-4. Add the other CSVs the same way, all related on `district_id`. `enso_month.csv`, `report_timeline.csv` and `backtest_season_skill.csv` have no `district_id`: use them in their own sheets, or relate `enso_month.month_start` to the month you show.
+4. Add the other CSVs the same way, all related on `district_id`. `enso_month.csv`, `report_timeline.csv`, `backtest_season_skill.csv`, `timeline_2023_24.csv`, `province_deficit_2023_24.csv` and `impact_sectors_2023_24.csv` have no `district_id`: use them in their own sheets, or relate `enso_month.month_start` to the month you show.
 5. Check the data types after connecting: the date columns should show as dates, and `level_rank`, the `_mm` columns and the lead-time columns as numbers.
 
 ## Suggested sheets
+
+- **2023–24 timeline** (`timeline_2023_24.csv`): `event_date` (exact date) on Columns, `track` on Rows sorted by `track_order`, Circle marks, `label` on Tooltip and `districts` on Size. Add a reference line at 29 February 2024. It shows forecasts from October, rainfall levels from November, and impact reports from March onwards.
+- **Deficit emergence** (`province_deficit_2023_24.csv`, filter `series = crop`): `month_start` (month) on Columns, `province` on Rows, Square marks coloured by `share_p20`. It shows the deficit starting in Western and Southern and spreading north-east.
 
 - **Alert map:** district polygons coloured by `level` for the chosen `target_month_start` (filter `is_case_study` for 2023–24). Colour order: None, Watch, Warning, Alert (sort by `level_rank`). Tooltip: `triggers`, the observed total against P20, and the ENSO phase marked as context.
 - **District history:** `obs_total_mm` against `p20_mm` and `p10_mm` over the months of a season, from `district_month.csv`.
