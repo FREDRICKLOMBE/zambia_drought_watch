@@ -10,6 +10,7 @@ sources:
       - name: rainfall_monthly
       - name: rainfall_dekad
       - name: indicators_monthly
+      - name: indicators_monthly_area
       - name: indicators_dekad
       - name: onset_seasons
       - name: backtest_predictions
@@ -18,3 +19,4 @@ sources:
       - name: report_timeline
       - name: report_lead_times
       - name: declared_districts_2024
+      - name: catchment_monthly

@@ -127,6 +127,14 @@ def tables() -> dict[str, pd.DataFrame]:
         "deficit_duration_months", "onset_status", "onset_date", "onset_delay_days",
         "dry_spell_days", "current_dry_run_days", "base_period",
         "p10_mm", "below_p10", "dry_spell_decfeb_days", "data_version"]]
+    if (P / "indicators_monthly_area.csv").exists():
+        ma = pd.read_csv(P / "indicators_monthly_area.csv")
+        ma["month_start"] = pd.to_datetime(ma["period"] + "-01").dt.date
+        ma = ma.rename(columns={"season_label": "season", "window": "window_type"})
+        out["indicators_monthly_area"] = ma[out["indicators_monthly"].columns]
+    else:
+        log.warning("no indicators_monthly_area.csv: rerun `python -m zdw.indicators` for the "
+                    "pasture and water indicators")
     di = _dates(pd.read_csv(P / "indicators_dekad.csv"), 3, 10, 3)
     out["indicators_dekad"] = di[["district_id", "start_date", "season", "rain_mm", "median_mm",
                                   "pct_of_median", "diff_from_median_mm", "low_climatology"]
@@ -164,6 +172,14 @@ def tables() -> dict[str, pd.DataFrame]:
             raise SystemExit("report_timeline.csv is from an older version: rerun `python -m zdw.timeline` "
                              "(with --include-drafts if your rows are still drafts), then load again")
         out["report_timeline"] = t[cols]
+    if (P / "catchment_monthly.csv").exists():
+        c = pd.read_csv(P / "catchment_monthly.csv")
+        c["month_start"] = pd.to_datetime(c["period"] + "-01").dt.date
+        c = c.rename(columns={"season_label": "season", "window": "window_type"})
+        out["catchment_monthly"] = c[[
+            "catchment_id", "month_start", "season", "window_type", "monthly_mm", "obs_total_mm",
+            "p20_mm", "p10_mm", "n_base", "percentile_rank", "spi3", "below_p20", "below_p10",
+            "deficit_duration_months", "valid_share", "data_version", "base_period"]]
     declared = config.REFERENCE / "declared_districts_2024.csv"
     if declared.exists() and "districts" in out:
         d = pd.read_csv(declared, dtype=str, keep_default_na=False)
@@ -180,9 +196,10 @@ def tables() -> dict[str, pd.DataFrame]:
 
 
 LOAD_ORDER = ["districts", "rainfall_monthly", "rainfall_dekad", "rainfall_pentad",
-              "indicators_monthly", "indicators_dekad", "onset_seasons",
+              "indicators_monthly", "indicators_monthly_area", "indicators_dekad", "onset_seasons",
               "backtest_predictions", "replay_2023_24", "nino34_monthly",
-              "report_timeline", "report_lead_times", "declared_districts_2024"]
+              "report_timeline", "report_lead_times", "declared_districts_2024",
+              "catchment_monthly"]
 
 
 def load() -> None:

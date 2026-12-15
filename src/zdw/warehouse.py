@@ -46,6 +46,7 @@ EXPORTS = {
     "fct_followup_ranking": "followup_ranking",
     "fct_validation_2023_24": "validation_2023_24",
     "alert_level_checks": "alert_level_checks",
+    "fct_catchment_month": "catchment_month",
 }
 
 
@@ -103,6 +104,10 @@ def export() -> None:
         log.info("wrote districts.geojson")
     else:
         log.warning("no %s: run python -m zdw.boundaries for the map layer", geo.name)
+    poly = config.PROCESSED / "catchment_upper_zambezi.geojson"
+    if poly.exists():
+        shutil.copyfile(poly, OUT / "catchment_upper_zambezi.geojson")
+        log.info("wrote catchment_upper_zambezi.geojson")
     drafts = pd.read_csv(OUT / "report_timeline.csv")["is_draft"].astype(str).str.upper().eq("TRUE").sum()
     if drafts:
         log.warning("report_timeline.csv has %d rows not yet checked by a person (is_draft = TRUE): "

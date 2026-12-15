@@ -62,6 +62,12 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: [0, 1, 2, 3], quote: false}
+      - name: level_pasture_water
+        description: Alert level from whole-district rainfall, for pasture and water checks.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['None', 'Watch', 'Warning', 'Alert']}
       - name: issue_date
         data_tests: [not_null]
       - name: observed_window_label
@@ -145,3 +151,14 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['hit', 'miss', 'false alert', 'correct negative']}
+
+  - name: fct_catchment_month
+    description: Upper Zambezi catchment rainfall above Lake Kariba, context for water checks.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [catchment_id, month_start]}
+    columns:
+      - name: deficit_class
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['below P10', 'below P20', 'not below P20']}

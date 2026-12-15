@@ -14,6 +14,8 @@ Outputs (data/processed/):
   indicators_dekad.csv    dekadal deficit for every rainy-season dekad
   onset_seasons.csv       season onset, confirmation date and delay per season
   indicator_limits.csv    how often each working limit was hit (for review)
+  indicators_monthly_area.csv  the monthly indicators again from whole-district
+                          (area-weighted) rainfall, for pasture and water (Section 1)
 
 The command extends the Final rainfall with Preliminary pentads where
 district_prelim_pentad.csv exists (zdw.current), and labels each monthly and
@@ -429,13 +431,16 @@ def add_onset_and_dry_spells(mi: pd.DataFrame, dekads: pd.DataFrame, pentads: pd
 # --- command ----------------------------------------------------------------------
 
 def build(monthly: pd.DataFrame, dekads: pd.DataFrame, pentads: pd.DataFrame,
-          base_years=BASE) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+          base_years=BASE, value: str = config.INDICATOR_SERIES
+          ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    """All indicators from one rainfall series (value): the agricultural series by
+    default, or rain_area_mm for the pasture and water indicators (Section 3)."""
     base_years = as_base(base_years)
-    mi, limits = monthly_indicators(monthly, base_years)
-    di, dlim = dekad_indicators(dekads, base_years)
-    onsets = onset_table(dekads, base_years=base_years)
+    mi, limits = monthly_indicators(monthly, base_years, value)
+    di, dlim = dekad_indicators(dekads, base_years, value)
+    onsets = onset_table(dekads, value, base_years=base_years)
     mi = add_onset_and_dry_spells(mi, dekads, pentads, onsets.drop_duplicates("district_id")
-                                  .set_index("district_id")["median_onset_doy"])
+                                  .set_index("district_id")["median_onset_doy"], value)
     mi["season_label"] = mi["season"].map(season_label)
     mi["base_period"] = base_years.label
     limits.update(dlim)
@@ -473,6 +478,13 @@ def main() -> None:
              "onset_seasons.csv (%d rows)", len(mi), len(di), len(onsets))
     for k, v in limits.items():
         log.info("limit check: %s = %d", k, v)
+
+    # Pasture and water (Section 1): the same indicators from whole-district rainfall
+    ma, da, _, _ = build(monthly, dekads, pentads, value=config.AREA_SERIES)
+    ma["data_version"] = current.monthly_versions(ma, monthly, dekads, pentads)
+    ma[MONTHLY_COLS].to_csv(P / "indicators_monthly_area.csv", index=False, float_format="%.4f")
+    log.info("wrote indicators_monthly_area.csv (%d rows): whole-district rainfall, for pasture "
+             "and water", len(ma))
 
 
 if __name__ == "__main__":

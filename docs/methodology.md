@@ -31,6 +31,10 @@ With the rule above, **13 districts fall back**: Kalabo, Limulunga, Lukulu, Mite
 
 **Consequence.** Agricultural alerts for these 13 districts use whole-district rainfall. For Western Province this is a limit of the cropland map, not a sign that the province has no farms. If the cropland map, the boundaries, or the limits change, the number of districts falling back will differ from 13: review the list here again before changing the code. A different cropland map (for example Digital Earth Africa's) was considered and not adopted, because the same study found it marks too much land as cropland in Zambia.
 - **Upstream water context:** a separate rainfall series for the upper Zambezi catchment above Lake Kariba (HydroBASINS). This series is shown as context only and is not used in district alerts.
+  - **Catchment (December 2026):** HydroBASINS v1c standard, level 6, for Africa. The outlet is the main-stem basin at the Kariba dam wall: of the basins within 0.15° of the wall, the one with the largest upstream area. The catchment is that basin and every basin upstream of it, traced through `NEXT_DOWN`. The Kafue joins below Kariba, so it is outside. A catchment area outside 500,000–850,000 km² stops the run for review.
+  - **Rainfall:** CHIRPS v3 monthly Final, rainy-season months from October 1990, clipped to the catchment's box on the same 0.05° grid, and averaged with area weights (cell coverage × cos latitude). It uses Final data only; there is no Preliminary update.
+  - **Indicators:** the observed deficit total, P20 and P10, percentile rank, SPI-3 and deficit duration of Section 3, against 1991–2020. No dry spells or onset: they describe a place, not a basin this large.
+- **Pasture and water indicators (December 2026):** the monthly indicators of Section 3 are computed a second time from the area-weighted series (`indicators_monthly_area.csv`), and give a second alert level by the same rules (Section 7). For the 13 fallback districts the two series are the same, so the levels are the same (a dbt test checks this).
 
 ## 2. Time periods
 
@@ -242,6 +246,17 @@ In this table, "three-month total" means the observed deficit total from Section
 
 **Sources (reviewed December 2026, `docs/alert_levels_review.md`).** Zambia's National Drought Plan (2018) sets the stage structure (normal, pre-alert, alert, emergency) and the roles (ZMD monitors; the Ministry of Agriculture's Early Warning Unit; district committees as the clearing house for early warning; DMMU coordinates), but gives no rainfall thresholds or field checks. The thresholds match common SPI practice: P20 is near the start of the US Drought Monitor's moderate drought (SPI −0.8) and P10 near severe drought (−1.3); WMO's SPI guide treats −1.0 and below as drought. The livestock, feed and water checks follow the LEGS Drought Tool (2018) Alert and Alarm stages. An NDP emergency needs evidence of impacts, so the project's Alert leads to escalation with field evidence, never to an emergency on rainfall alone. Open points: the 20-day dry-spell length (to check with ZMD), and the National Anticipatory Action Framework 2026–2030 (launched November 2026).
 
+### Levels and checks by sector (December 2026)
+
+Each district gets two levels on each alert date, by the same rules:
+
+- **Crops:** from the agricultural series (cropland-weighted, or area-weighted for the 13 fallback districts). This is the level used everywhere else, including the validation (Section 8).
+- **Pasture and water:** from whole-district rainfall (Section 1).
+
+The field checks are split by sector, and each follows its own level: crop checks follow the crop level, and pasture and water checks follow the pasture-and-water level. The split uses the same reviewed checks as the table above, with nothing added (`dbt/seeds/alert_level_checks.csv`, columns `crop_checks`, `pasture_checks` and `water_checks`).
+
+The follow-up ranking (Section 9) orders districts by the higher of the two levels first, then by the crop level, then as before. In the first run (data to October 2026), the two levels agreed in 94.6% of district-months. Where they differ, it matters for which checks come first: in February 2024, for example, Kalomo and Manyinga were at Warning for crops but at Alert for pasture and water.
+
 ### Labelling observed and predicted values
 
 The alert levels combine two measures that answer different questions:
@@ -289,7 +304,7 @@ Report the result in weeks. Also report the lead time relative to the national d
 
 ### Follow-up ranking
 
-For every alert date, districts are ranked for field follow-up by: alert level; then the number of Warning conditions met; then the driest observed deficit (lowest percentile rank); then the longest deficit duration and dry spell. Each row carries the field checks proposed for its level (Section 7) and whether the level escalated, eased or stayed the same since the previous month. The ranking is the dbt mart `fct_followup_ranking`.
+For every alert date, districts are ranked for field follow-up by: the higher of the crop and the pasture-and-water level (Section 7); then the crop level; then the number of Warning conditions met; then the driest observed deficit (lowest percentile rank); then the longest deficit duration and dry spell. Each row carries the field checks proposed for its level (Section 7) and whether the level escalated, eased or stayed the same since the previous month. The ranking is the dbt mart `fct_followup_ranking`.
 
 ## 10. Data warehouse and dashboard
 
