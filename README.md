@@ -286,6 +286,10 @@ It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_su
 
 To score the 2023–24 replay against the 84 districts the government declared drought-affected (methodology Section 8), run `python -m zdw.validation`. It writes `validation_2023_24.csv` and `validation_summary.md` to `data/processed/`.
 
+### Stage 3c: a simple ENSO-informed model
+
+`python -m zdw.stage3c` runs the pre-registered test in methodology Section 6 ("Stage 3c plan"): two logistic regressions, with and without Niño 3.4, on the same folds as Stage 3. It takes about two minutes and writes `data/processed/stage3c_*.csv`. The result is in `docs/results/stage3c_enso_logistic.md`: no skill over climatology in December–March.
+
 ### Stage 5: data warehouse and dashboard files
 
 The warehouse is a dbt project in `dbt/`, on top of the PostgreSQL tables from `python -m zdw.db load`. It has three layers, each in its own schema:
