@@ -204,3 +204,8 @@ CREATE TABLE IF NOT EXISTS zdw.declared_districts_2024 (
     declared_affected     boolean NOT NULL,
     people_in_need_class  text
 );
+
+-- Current-season monitoring (methodology Section 4): 'final' or 'preliminary',
+-- 'preliminary' when any rainfall behind the row is CHIRPS Preliminary.
+ALTER TABLE zdw.indicators_monthly ADD COLUMN IF NOT EXISTS data_version text;
+ALTER TABLE zdw.indicators_dekad ADD COLUMN IF NOT EXISTS data_version text;

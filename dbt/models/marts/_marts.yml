@@ -39,6 +39,10 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['3-month', 'season-to-date']}
+      - name: data_version
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['final', 'preliminary']}
 
   - name: fct_alert_levels
     description: >
@@ -72,6 +76,11 @@ models:
     data_tests:
       - unique_combination:
           arguments: {columns: [district_id, start_date]}
+    columns:
+      - name: data_version
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['final', 'preliminary']}
 
   - name: fct_onset_seasons
     description: Rainy-season onset per district and season.

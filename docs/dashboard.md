@@ -44,7 +44,7 @@
 | Field | Example | Use |
 | --- | --- | --- |
 | `observed_window_label` | Observed: 3-month total, Nov–Jan 2024 | Tooltip and table header for the observed deficit |
-| `data_version`, `observed_through_date` | final, 2024-01-31 | Tooltip: which CHIRPS version, and the last day of data behind the alert |
+| `data_version`, `observed_through_date` | final, 2024-01-31 | Tooltip: which CHIRPS version, and the last day of data behind the alert. `preliminary` in the current season until the Final data arrives; the window label then reads "Observed (Preliminary): …" |
 | `level_definition` | Two or more of the Warning conditions at the same time | Tooltip definition of the level |
 | `model_risk_label` | Forecast (context only, no skill in the backtest): February 2024 rainfall below P20 | Shown with `model_risk_context`, in a separate field and a different style (for example italic grey) |
 | `enso_label` | Context only: Niño 3.4 anomaly for Dec 2023 (1991–2020 base), not the official ONI | Shown with `enso_phase` |

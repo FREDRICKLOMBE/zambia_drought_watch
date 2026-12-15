@@ -135,6 +135,14 @@ The backtest must follow the same rule. Check whether archived Preliminary files
 
 The dashboard shows the data version (Preliminary or Final) and the observation date for every value.
 
+**Current-season monitoring (December 2026).** The monitoring tables follow the same rule. They use Final data wherever it exists, and fill the months after it from Preliminary pentads (`src/zdw/current.py`):
+
+- a Preliminary dekad is the sum of its two pentads, and a Preliminary month the sum of its six; a month gets a value only when all six pentads are in, so a month in progress never enters the alerts
+- a Final file always replaces the Preliminary one for the same period
+- an indicator row is labelled `preliminary` if any rainfall behind it is Preliminary: a month in its observed window, or a dekad or pentad from 1 October to the end of the month (onset and dry spells)
+
+Summing pentads gives the same district total as a monthly file only to within rounding, because CHIRPS makes each product separately; the Final release replaces these values anyway. The backtest and the 2023–24 replay read Final data only.
+
 ## 5. Model
 
 - **Target:** rainfall in month *T* is below the district's own 20th percentile for that calendar month. Rainy-season months only.

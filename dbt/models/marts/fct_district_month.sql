@@ -20,8 +20,7 @@ select
     i.onset_status,
     i.onset_date,
     i.onset_delay_days,
-    r.data_version,
+    i.data_version,
     i.base_period
 from {{ ref('stg_indicators_monthly') }} i
 join {{ ref('stg_districts') }} d using (district_id)
-left join {{ ref('stg_rainfall_monthly') }} r using (district_id, month_start)

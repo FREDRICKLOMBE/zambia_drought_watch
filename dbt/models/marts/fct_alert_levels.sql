@@ -29,15 +29,17 @@ select
     -- Labels required by methodology Section 7: name the window, show the data version and
     -- observation date, define each measure, and mark forecasts and ENSO as context.
     case a.window_type
-        when '3-month' then 'Observed: 3-month total, '
+        when '3-month' then 'Observed' || case when a.data_version = 'preliminary' then ' (Preliminary)' else '' end
+            || ': 3-month total, '
             || to_char((a.conditions_month_start - interval '2 months')::date, 'Mon') || '–'
             || to_char(a.conditions_month_start, 'Mon YYYY')
-        else 'Observed: season-to-date total, '
+        else 'Observed' || case when a.data_version = 'preliminary' then ' (Preliminary)' else '' end
+            || ': season-to-date total, '
             || case when extract(month from a.conditions_month_start) = 10 then ''
                     else 'Oct–' end
             || to_char(a.conditions_month_start, 'Mon YYYY')
     end as observed_window_label,
-    coalesce(r.data_version, 'final') as data_version,
+    a.data_version,
     (a.conditions_month_start + interval '1 month - 1 day')::date as observed_through_date,
     c.rule as level_definition,
     case when b.prob_model is null then null
@@ -51,6 +53,4 @@ select
 from {{ ref('int_alert_levels') }} a
 join {{ ref('stg_districts') }} d using (district_id)
 left join {{ ref('stg_backtest_predictions') }} b using (district_id, target_month_start)
-left join {{ ref('stg_rainfall_monthly') }} r
-    on r.district_id = a.district_id and r.month_start = a.conditions_month_start
 join {{ ref('alert_level_checks') }} c on c.level = a.level

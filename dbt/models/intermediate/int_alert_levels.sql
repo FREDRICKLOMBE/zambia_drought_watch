@@ -27,6 +27,7 @@ select
     c.deficit_duration_months,
     c.dry_spell_decfeb_days,
     c.onset_status,
+    c.data_version,
     {{ warning_count('c.below_p10', 'c.deficit_duration_months', 'c.dry_spell_decfeb_days') }} as warning_conditions,
     {{ alert_level('c.below_p20', 'c.below_p10', 'c.deficit_duration_months', 'c.dry_spell_decfeb_days') }} as level,
     concat_ws('; ',
