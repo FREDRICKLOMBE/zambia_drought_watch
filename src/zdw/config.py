@@ -38,6 +38,18 @@ GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen/ZMB/{level
 EXPECTED_DISTRICTS = 116
 EXPECTED_PROVINCES = 10
 
+# --- HydroBASINS (upper Zambezi catchment, methodology Section 1) -------------------
+# Standard Africa layers, all levels in one zip (HydroSHEDS licence).
+HYDROBASINS_AFRICA_URL = "https://data.hydrosheds.org/file/hydrobasins/standard/hybas_af_lev01-12_v1c.zip"
+HYDROBASINS_LEVEL = 6
+# Kariba dam wall (lon, lat). The outlet is the main-stem basin there: of the basins within
+# KARIBA_SEARCH_DEG of the wall, the one with the largest upstream area (UP_AREA). The Kafue
+# joins about 1.5 degrees downstream, so it is outside the catchment.
+KARIBA_DAM = (28.761, -16.522)
+KARIBA_SEARCH_DEG = 0.15
+# Plausible catchment area above Kariba (km2); a result outside it stops the run.
+CATCHMENT_AREA_RANGE_KM2 = (500_000, 850_000)
+
 # --- ESA WorldCover 2021 v200 -------------------------------------------------
 WORLDCOVER_TILE = (
     "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
@@ -63,6 +75,7 @@ FALLBACK_REVIEWED_COUNT = 13
 
 # --- Indicators (methodology Sections 2-3) -----------------------------------
 INDICATOR_SERIES = "rain_agri_mm"  # agricultural series: cropland-weighted or fallback
+AREA_SERIES = "rain_area_mm"  # whole-district series: pasture and water (Section 1)
 # Operational base period (WMO normal). A window or dekad is in the base period
 # when its calendar year is within these years; a season is in it when both of
 # its years are (1991-92 to 2019-20).

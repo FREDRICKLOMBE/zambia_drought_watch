@@ -270,3 +270,17 @@ def test_db_load_explains_stale_indicator_file(tmp_path, monkeypatch):
         tmp_path / "indicators_monthly.csv", index=False)
     with pytest.raises(SystemExit, match="run `python -m zdw.indicators`"):
         db.tables()
+
+
+def test_build_uses_the_series_it_is_given():
+    """Pasture and water indicators come from rain_area_mm, crops from rain_agri_mm."""
+    from zdw import indicators as ind
+    rng = np.random.default_rng(3)
+    months = pd.period_range("1991-01", "2021-12", freq="M").astype(str)
+    m = pd.DataFrame({"district_id": "D", "period": months})
+    m["rain_agri_mm"] = rng.gamma(2.0, 50.0, len(m))
+    m["rain_area_mm"] = m["rain_agri_mm"] * 0.5  # a different series
+    a, _ = ind.monthly_indicators(m, (1991, 2020), "rain_agri_mm")
+    b, _ = ind.monthly_indicators(m, (1991, 2020), "rain_area_mm")
+    assert np.allclose(b["obs_total_mm"].dropna(), 0.5 * a["obs_total_mm"].dropna())
+    assert np.allclose(b["percentile_rank"].dropna(), a["percentile_rank"].dropna())  # ranks are scale-free

@@ -13,9 +13,11 @@
 | `enso_month.csv` | month | Niño 3.4 anomaly and phase (seasonal context) |
 | `report_timeline.csv` | included report | Impact and early-warning timeline; `is_draft = TRUE` rows are not checked yet |
 | `district_lead_times.csv` | district | First 2023–24 Watch / Warning / Alert, the first report naming the district or its province, and the lead time in weeks |
-| `followup_ranking.csv` | district and target month, every season | The ranked follow-up list: `priority_rank` within each alert date, the level, whether it escalated, the triggers and the proposed `field_checks` |
+| `followup_ranking.csv` | district and target month, every season | The ranked follow-up list: `priority_rank` within each alert date, the crop `level` and `level_pasture_water`, whether it escalated, the triggers, and the checks by sector (`crop_checks`, `pasture_checks`, `water_checks`) |
 | `alert_level_checks.csv` | alert level | The rule and proposed field checks for each level (for a legend or tooltip) |
 | `validation_2023_24.csv` | district | Declared drought-affected or not, and whether the Watch came before the declaration (`watch_outcome_by_declaration`: hit, miss, false alert, correct negative) |
+| `catchment_month.csv` | rainy-season month | Upper Zambezi rainfall above Lake Kariba against its own 1991–2020 thresholds: context for water checks. Empty until `python -m zdw.catchment` has been run |
+| `catchment_upper_zambezi.geojson` | catchment | The catchment outline, for a context map |
 | `backtest_season_skill.csv` | test season | Why the model flag was dropped: hits, false alarms and Brier scores by season |
 
 ## Connecting the files in Tableau Public

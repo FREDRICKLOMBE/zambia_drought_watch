@@ -220,7 +220,7 @@ Stage 2 computes the drought indicators of `docs/methodology.md` Section 3 in Py
 
 | # | Command | What it does | Output |
 | --- | --- | --- | --- |
-| 1 | `python -m zdw.indicators` | Computes the monthly indicators, the dekadal deficit, and season onset, with the 1991–2020 base period. Logs how often each working limit was hit | `processed/indicators_monthly.csv`, `processed/indicators_dekad.csv`, `processed/onset_seasons.csv`, `processed/indicator_limits.csv` |
+| 1 | `python -m zdw.indicators` | Computes the monthly indicators, the dekadal deficit, and season onset, with the 1991–2020 base period, then the monthly indicators again from whole-district rainfall for pasture and water. Logs how often each working limit was hit | `processed/indicators_monthly.csv`, `processed/indicators_monthly_area.csv`, `processed/indicators_dekad.csv`, `processed/onset_seasons.csv`, `processed/indicator_limits.csv` |
 | 2 | `python -m zdw.db init` | Creates the database (if needed), the `zdw` schema, tables (`sql/schema.sql`), and SQL views (`sql/indicators.sql`). Safe to re-run | database `zambia_drought_watch` |
 | 3 | `python -m zdw.db load` | Replaces every table's contents with the CSVs in `data/processed/`, in one transaction | 7 tables |
 | 4 | `python -m zdw.db check` | Compares the SQL views (rolling totals, P20 thresholds, percentile ranks, deficit duration) with the Python results for every district-month | `SQL and Python indicators agree` |
@@ -229,7 +229,7 @@ Expected row counts with data to October 2026: `indicators_monthly` 37,120 (116 
 
 **Using the database.** `sql/queries.sql` has example analyses: districts below P20 in the latest month, the 2023–24 season by province, the longest deficit runs, how February 2024 ranks, and onset dates. Run them in pgAdmin or `psql`. The view `zdw.v_district_month` joins the indicators with district names and is the easiest table to connect from Tableau.
 
-After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps. If your database was created before December 2026, `python -m zdw.db init` adds the new `data_version` columns; it is safe to re-run.
+After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps. If your database was created before December 2026, `python -m zdw.db init` adds the newer columns and tables (`data_version`, the pasture-and-water indicators, the catchment series); it is safe to re-run.
 
 ### Stage 3: backtest and 2023–24 replay
 
@@ -285,6 +285,18 @@ python -m zdw.timeline
 It writes `report_timeline.csv`, `report_lead_times.csv` and `report_timeline_summary.md` to `data/processed/`. Rows still marked `coder = Claude (draft)` are left out until a person has checked them. To see provisional numbers before then, run `python -m zdw.timeline --include-drafts`; the summary is then marked provisional.
 
 To score the 2023–24 replay against the 84 districts the government declared drought-affected (methodology Section 8), run `python -m zdw.validation`. It writes `validation_2023_24.csv` and `validation_summary.md` to `data/processed/`.
+
+### Upper Zambezi catchment (water-supply context)
+
+Rainfall upstream of Lake Kariba, most of it outside Zambia, as context for water checks (methodology Section 1). It needs two downloads: HydroBASINS for Africa (one zip, all levels; free under the HydroSHEDS licence) and CHIRPS monthly for the catchment's box (rainy-season months from October 1990, about 250 files of a few MB each).
+
+```
+python -m zdw.catchment boundary
+python -m zdw.catchment download --start 1990-10 --end 2026-10
+python -m zdw.catchment series
+```
+
+`boundary` logs the catchment's area and stops if it is not plausible. Then run `python -m zdw.db init`, `python -m zdw.db load` and `python -m zdw.warehouse all` to add it to the dashboard files. To extend it later, run `download` with a new `--end`, then `series`.
 
 ### Stage 3c: a simple ENSO-informed model
 

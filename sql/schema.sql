@@ -209,3 +209,30 @@ CREATE TABLE IF NOT EXISTS zdw.declared_districts_2024 (
 -- 'preliminary' when any rainfall behind the row is CHIRPS Preliminary.
 ALTER TABLE zdw.indicators_monthly ADD COLUMN IF NOT EXISTS data_version text;
 ALTER TABLE zdw.indicators_dekad ADD COLUMN IF NOT EXISTS data_version text;
+
+-- Pasture and water (methodology Section 1): the monthly indicators again, computed
+-- from whole-district (area-weighted) rainfall. Same columns as indicators_monthly.
+CREATE TABLE IF NOT EXISTS zdw.indicators_monthly_area (LIKE zdw.indicators_monthly INCLUDING ALL);
+
+-- Upper Zambezi catchment above Lake Kariba (methodology Section 1): one monthly rainfall
+-- series with the observed-deficit indicators, as water-supply context (python -m zdw.catchment).
+CREATE TABLE IF NOT EXISTS zdw.catchment_monthly (
+    catchment_id             text NOT NULL,
+    month_start              date NOT NULL,
+    season                   text NOT NULL,
+    window_type              text NOT NULL,
+    monthly_mm               double precision,
+    obs_total_mm             double precision,
+    p20_mm                   double precision,
+    p10_mm                   double precision,
+    n_base                   integer,
+    percentile_rank          double precision,
+    spi3                     double precision,
+    below_p20                boolean,
+    below_p10                boolean,
+    deficit_duration_months  integer,
+    valid_share              double precision,
+    data_version             text NOT NULL,
+    base_period              text NOT NULL,
+    PRIMARY KEY (catchment_id, month_start)
+);
