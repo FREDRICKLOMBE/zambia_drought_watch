@@ -8,6 +8,7 @@ select
     k.median_mm,
     k.pct_of_median,
     k.diff_from_median_mm,
-    k.low_climatology
+    k.low_climatology,
+    k.data_version
 from {{ ref('stg_indicators_dekad') }} k
 join {{ ref('stg_districts') }} d using (district_id)

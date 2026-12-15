@@ -191,6 +191,27 @@ python -m zdw.aggregate pentad
 
 The aggregation steps rebuild each table from all downloaded files, so there is nothing to merge by hand.
 
+### Keeping the current season up to date (Preliminary data)
+
+Final data arrives about three weeks after each month ends. To monitor the season in between, download the Preliminary pentads too. They are published two days after each pentad (the 2nd, 7th, 12th, 17th, 22nd and 27th of the month). For example, on 15 December 2026:
+
+```
+python -m zdw.chirps monthly --start 2026-11 --end 2026-12
+python -m zdw.chirps dekad --start 2026-11 --end 2026-12
+python -m zdw.chirps pentad --start 2026-10 --end 2026-12 --rainy-season-only
+python -m zdw.chirps prelim-pentad --start 2026-10 --end 2026-12
+python -m zdw.aggregate monthly
+python -m zdw.aggregate dekad
+python -m zdw.aggregate pentad
+python -m zdw.aggregate prelim-pentad
+```
+
+Files that are not published yet are logged as `not published (yet)` and counted as `missing`; that is expected for the latest weeks. Run the same commands again later: files you already have are skipped.
+
+`python -m zdw.indicators` and `python -m zdw.db load` then use Final data wherever it exists and fill the rest from the Preliminary pentads (`src/zdw/current.py`, methodology Section 4). A month gets a monthly value only when all six of its pentads are in, so the month in progress shows up in the dekad table but not yet in the alerts. Every row is labelled `final` or `preliminary` in `data_version`. When the Final files for a month arrive, run the commands again and the Preliminary rows are replaced.
+
+The backtest and the 2023–24 replay use Final data only and are not affected.
+
 ### Stage 2: indicators and PostgreSQL
 
 Stage 2 computes the drought indicators of `docs/methodology.md` Section 3 in Python, loads all tables into PostgreSQL, and recomputes the core indicators in SQL as a check.
@@ -208,7 +229,7 @@ Expected row counts with data to October 2026: `indicators_monthly` 37,120 (116 
 
 **Using the database.** `sql/queries.sql` has example analyses: districts below P20 in the latest month, the 2023–24 season by province, the longest deficit runs, how February 2024 ranks, and onset dates. Run them in pgAdmin or `psql`. The view `zdw.v_district_month` joins the indicators with district names and is the easiest table to connect from Tableau.
 
-After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps.
+After new data arrives, re-run Stage 1's aggregation steps, then all four Stage 2 steps. If your database was created before December 2026, `python -m zdw.db init` adds the new `data_version` columns; it is safe to re-run.
 
 ### Stage 3: backtest and 2023–24 replay
 

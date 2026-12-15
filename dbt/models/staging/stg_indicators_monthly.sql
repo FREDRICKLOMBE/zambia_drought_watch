@@ -20,5 +20,6 @@ select
     onset_status,
     onset_date,
     onset_delay_days,
-    base_period
+    base_period,
+    coalesce(data_version, 'final') as data_version
 from {{ source('zdw', 'indicators_monthly') }}

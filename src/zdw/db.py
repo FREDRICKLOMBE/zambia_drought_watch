@@ -20,7 +20,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, current
 
 log = logging.getLogger(__name__)
 SQL_DIR = config.ROOT / "sql"
@@ -94,7 +94,8 @@ def tables() -> dict[str, pd.DataFrame]:
     P = config.PROCESSED
     # fail fast if the indicators were made before Stage 3 added columns
     cols = pd.read_csv(P / "indicators_monthly.csv", nrows=0).columns
-    stale = [c for c in ("p10_mm", "below_p10", "dry_spell_decfeb_days") if c not in cols]
+    stale = [c for c in ("p10_mm", "below_p10", "dry_spell_decfeb_days", "data_version")
+             if c not in cols]
     if stale:
         raise SystemExit(f"indicators_monthly.csv was made by older code (missing {', '.join(stale)}): "
                          "run `python -m zdw.indicators`, then `python -m zdw.db init` and load again")
@@ -108,12 +109,13 @@ def tables() -> dict[str, pd.DataFrame]:
                            "cropland_fallback"]]}
     rain_cols = ["version", "rain_area_mm", "rain_crop_mm", "rain_agri_mm", "valid_share"]
 
-    m = pd.read_csv(P / "district_monthly.csv")
+    # Final rainfall, extended with Preliminary pentads where they exist (zdw.current)
+    m, dk_raw, pt_raw = current.load(P)
     m["month_start"] = pd.to_datetime(m["period"] + "-01").dt.date
     out["rainfall_monthly"] = m[["district_id", "month_start"] + rain_cols]
-    dk = _dates(pd.read_csv(P / "district_dekad.csv"), 3, 10, 3).rename(columns={"k": "dekad"})
+    dk = _dates(dk_raw, 3, 10, 3).rename(columns={"k": "dekad"})
     out["rainfall_dekad"] = dk[["district_id", "start_date", "end_date", "dekad"] + rain_cols]
-    pt = _dates(pd.read_csv(P / "district_pentad.csv"), 3, 5, 6).rename(columns={"k": "pentad"})
+    pt = _dates(pt_raw, 3, 5, 6).rename(columns={"k": "pentad"})
     out["rainfall_pentad"] = pt[["district_id", "start_date", "end_date", "pentad"] + rain_cols]
 
     mi = pd.read_csv(P / "indicators_monthly.csv")
@@ -124,10 +126,11 @@ def tables() -> dict[str, pd.DataFrame]:
         "p20_mm", "n_base", "percentile_rank", "below_p20", "zero_threshold", "spi3",
         "deficit_duration_months", "onset_status", "onset_date", "onset_delay_days",
         "dry_spell_days", "current_dry_run_days", "base_period",
-        "p10_mm", "below_p10", "dry_spell_decfeb_days"]]
+        "p10_mm", "below_p10", "dry_spell_decfeb_days", "data_version"]]
     di = _dates(pd.read_csv(P / "indicators_dekad.csv"), 3, 10, 3)
     out["indicators_dekad"] = di[["district_id", "start_date", "season", "rain_mm", "median_mm",
-                                  "pct_of_median", "diff_from_median_mm", "low_climatology"]]
+                                  "pct_of_median", "diff_from_median_mm", "low_climatology"]
+                                 + (["data_version"] if "data_version" in di else [])]
     on = pd.read_csv(P / "onset_seasons.csv").rename(columns={"season_label": "season"})
     out["onset_seasons"] = on[["district_id", "season", "status", "onset_date", "confirmed_date",
                                "onset_doy", "median_onset_doy", "onset_delay_days"]]

@@ -15,6 +15,10 @@ Outputs (data/processed/):
   onset_seasons.csv       season onset, confirmation date and delay per season
   indicator_limits.csv    how often each working limit was hit (for review)
 
+The command extends the Final rainfall with Preliminary pentads where
+district_prelim_pentad.csv exists (zdw.current), and labels each monthly and
+dekad row 'final' or 'preliminary'.
+
 Usage:
   python -m zdw.indicators
 """
@@ -30,7 +34,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from . import config
+from . import config, current
 
 log = logging.getLogger(__name__)
 
@@ -445,7 +449,7 @@ MONTHLY_COLS = ["district_id", "period", "season_label", "year", "month", "month
                 "obs_total_mm", "p20_mm", "n_base", "percentile_rank", "below_p20", "zero_threshold",
                 "spi3", "deficit_duration_months", "onset_status", "onset_date", "onset_delay_days",
                 "dry_spell_days", "current_dry_run_days", "base_period",
-                "p10_mm", "below_p10", "dry_spell_decfeb_days"]
+                "p10_mm", "below_p10", "dry_spell_decfeb_days", "data_version"]
 ONSET_COLS = ["district_id", "season_label", "status", "onset_date", "confirmed_date", "onset_doy",
               "median_onset_doy", "onset_delay_days"]
 
@@ -453,10 +457,14 @@ ONSET_COLS = ["district_id", "season_label", "status", "onset_date", "confirmed_
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     P = config.PROCESSED
-    monthly = pd.read_csv(P / "district_monthly.csv")
-    dekads = pd.read_csv(P / "district_dekad.csv")
-    pentads = pd.read_csv(P / "district_pentad.csv")
+    monthly, dekads, pentads = current.load(P)
     mi, di, onsets, limits = build(monthly, dekads, pentads)
+    mi["data_version"] = current.monthly_versions(mi, monthly, dekads, pentads)
+    di["data_version"] = current.dekad_versions(di, dekads)
+    n_pre = int((mi["data_version"] == "preliminary").sum())
+    if n_pre:
+        last = mi.loc[mi["data_version"] == "preliminary", "period"].max()
+        log.info("%d district-months use Preliminary data (latest month %s)", n_pre, last)
     mi[MONTHLY_COLS].to_csv(P / "indicators_monthly.csv", index=False, float_format="%.4f")
     di.to_csv(P / "indicators_dekad.csv", index=False, float_format="%.4f")
     onsets[ONSET_COLS].to_csv(P / "onset_seasons.csv", index=False, float_format="%.1f")
