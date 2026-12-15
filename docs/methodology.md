@@ -185,6 +185,43 @@ Summing pentads gives the same district total as a monthly file only to within r
 - **Uncertainty:** 95% confidence intervals from a bootstrap that resamples **whole seasons** (the 25 test seasons in Section 5). Neighbouring districts and dry years are strongly correlated, so resampling district-months would overstate confidence.
 - **Reporting:** if the model does not beat the persistence baseline, report that clearly.
 
+### Stage 3c plan: a simple ENSO-informed model (fixed December 2026, before any code or results)
+
+This plan is written before Stage 3c is built or run, so the results cannot shape it. Stage 3 found no skill in the rainfall-only model, and Stage 3b found that adding Niño 3.4 to every month and district made it worse. Stage 3c tests one narrower idea: that ENSO's signal is real but limited to the peak of the season and the south-west, and was diluted by fitting it everywhere in a 21-feature model.
+
+**Questions.**
+
+- **H1:** does an ENSO-informed logistic regression have a Brier skill score above 0 against climatology for December–March targets?
+- **H2:** is that model better than the same model without ENSO on those targets? The difference isolates what ENSO adds.
+
+**Target, folds and data rules.** Unchanged from Sections 4–6: month *T* below the district's training-season P20; the 25 expanding-window test seasons (2001–02 to 2025–26); thresholds from training seasons only; Preliminary pentads for *T−1* where archived and Final data as a stand-in elsewhere (an optimistic upper bound); Niño 3.4 from *T−2* and earlier only, with anomalies against the 30 seasons before the test season.
+
+**Region, fixed in advance.** "South-west" means Southern, Western, Lusaka and Central Provinces (48 districts). These are the provinces furthest south, and the 2023–24 El Niño drought hit them hardest. No other split will be tried.
+
+**Models (exactly two).** Both are logistic regressions (scikit-learn `LogisticRegression`, L2 penalty, C = 1.0, lbfgs solver, no class weights so the probabilities stay calibrated). Features are standardised using the training rows of each fold. No setting is tuned. Both are fitted on all rainy-season targets (October to April) of the training seasons.
+
+| Model | Features |
+| --- | --- |
+| **3c-A: rainfall** | logit of the climatological probability; the percentile rank of the observed deficit total at the end of *T−1* (missing in October, filled with 50 and flagged); the below-P20 flag; *T−1* rainfall as a percentage of its training mean (capped at 300%); target-month indicators; the south-west indicator |
+| **3c-B: rainfall + ENSO** | everything in 3c-A, plus the mean Niño 3.4 anomaly over *T−4* to *T−2*; that anomaly × the south-west indicator; that anomaly × a December–March target indicator |
+
+**Primary test.** On December–March targets (11,600 district-months over the 25 test seasons):
+
+- H1 holds if the lower end of the 95% season-bootstrap interval of 3c-B's Brier skill score is above 0.
+- H2 holds if the lower end of the 95% paired season-bootstrap interval of the Brier score difference (3c-A minus 3c-B) is above 0.
+
+**Decision.**
+
+- **H1 and H2 both hold:** ENSO adds real skill in the peak season. The dashboard's model-risk label can then say so for December–March. Alert levels stay observed-only until a separate review (Section 7).
+- **H2 only:** ENSO carries a signal, but not enough to beat climatology. Move to seasonal forecast hindcasts (a Stage 3d plan).
+- **Neither:** drop ENSO-only models. Stage 3d decides whether hindcasts are worth the work.
+
+**Secondary results (reported, not used for the decision).** ROC AUC and reliability; the south-west December–March subset; all targets; the 2023–24 fold; rows with Preliminary data only. Flags use a fixed cut-off of 0.30, about 1.5 times the climatological rate, in place of the F1 rule. That rule flagged 95% of months in Stage 3. Missed events, false alerts and F1 are reported against persistence and the always-flag floor, at that cut-off.
+
+**What will not be done.** No other features, regions, months, models or settings will be tried and reported as Stage 3c. Any new idea that comes from the results goes into a new written plan first. Every result above is reported whatever it shows, in `docs/results/stage3c_enso_logistic.md`.
+
+**Limits.** There are only 25 test seasons, and few of them had a strong El Niño or La Niña in December–March (the count will be reported). The intervals may be wide. A null result can mean too few seasons, not no effect.
+
 ## 7. Alert levels (proposed)
 
 The levels use observed rainfall only. The backtest (Stage 3) and the Niño 3.4 extension (Stage 3b) found no skill in the one-month-ahead model flag: it was on in about 95% of district-months, and adding Niño 3.4 made it worse. So the model no longer sets any level. Its risk and the Niño 3.4 anomaly are shown beside the levels as context.
