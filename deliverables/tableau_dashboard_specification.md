@@ -19,6 +19,24 @@ Build a 2023–24 district follow-up dashboard from `data/tableau/` exports. Def
 4. **Alert replay:** monthly exact-level counts with early-warning dates, checked impact publication/onset dates, national declaration and separate catchment track.
 5. **District detail:** show crop, pasture and water checks independently, along with report IDs and linked evidence for the selected geography.
 
+## Build status
+
+`Zambia_Drought_Watch_Replay.twb` (a copy of `data/tableau/zambia_drought_watch_dashboard.twb`) holds the **2023-24 drought replay** dashboard:
+
+- District map of the crop `level` on the chosen alert date (sheet `2023-24 alert map`); a click on a district filters the rainfall history.
+- Follow-up queue sorted by `priority_rank`, with crop, pasture and water checks (sheet `2023-24 follow-up ranking`).
+- Rainfall trend for the selected district against P20 and P10 (sheet `District history`).
+- Percentile rank and months below P20 as two small maps (sheets `2023-24 severity map` and `2023-24 duration map`).
+- Alert date and Province choice controls in the right-hand panel, applied to every sheet through the `On alert date` and `In chosen province` calculations.
+
+It differs from this specification in these ways:
+
+- The Alert date control defaults to 3 March 2024, the first alert after the declaration, not 3 February 2024.
+- Not built yet: the District and Sector filters, the Observed level filter, the province share-below-P20 heatmap, the district detail panel and the header line with baseline and observed-through date.
+- The alert replay is a separate sheet, `2023-24 timeline`, not part of the dashboard. It shows the dates districts reached each level, early warnings, checked impact reports by sector and the Upper Zambezi catchment. The 29 February declaration is a row of its own, not a reference line.
+
+A web version showing the district map, rainfall trends by province and the ranking of all 116 districts by share of normal is at [Zambia Drought Watch: 2023-24 season dashboard](https://claude.ai/artifact/GghSdjhDzDx59AppHmLWx6). It defines normal as each district's median November–March total for the 1990–91 to 2019–20 seasons (those ending 1991–2020).
+
 ## CSV sources and fields
 
 | Export | Use |
